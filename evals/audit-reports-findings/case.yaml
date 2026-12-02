@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: audit-reports-findings
+description: A small repository with three planted CI issues is audited and reported on without being modified.
+tags: [supply-chain-auditor]
+context:
+  scaffold_script: fixture.sh
