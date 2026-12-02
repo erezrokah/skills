@@ -1,0 +1,71 @@
+# Track 7: Identity, Leaked Secrets and Storage
+
+Entry points that do not fit the other tracks. Each section is independent; ask which apply.
+
+## 7.1: Identity and access
+
+Automated testers use whatever sessions and credentials they are given or find. Stolen or weak accounts skip every other control.
+
+If `org` (needs org owner for most):
+
+- `gh api orgs/{org} -q '{two_factor_requirement_enabled, default_repository_permission, members_can_create_public_repositories}'`
+  - 2FA not required — **HIGH**.
+  - Members can create public repositories — **MEDIUM**.
+- `gh api 'orgs/{org}/members?filter=2fa_disabled'` — any result is **HIGH**.
+- `gh api orgs/{org}/outside_collaborators` — review each; unknown or former contractors are **HIGH**.
+- `gh api orgs/{org}/installations` — GitHub Apps with org-wide write access nobody recognizes: **HIGH**.
+- SAML SSO not enforced where the plan supports it — **MEDIUM**.
+
+Per repository:
+
+- `gh api repos/{owner}/{repo}/keys` — deploy keys with `read_only: false` — **MEDIUM**; unknown keys — **HIGH**.
+
+Ask about, for every critical system (IdP, cloud, source control, registry, DNS registrar, hosting, payment):
+
+- Phishing-resistant MFA (passkeys or hardware keys) for admins. SMS or none — **HIGH**.
+- Offboarding: are accounts and personal tokens revoked the same day?
+- Shared accounts and break-glass accounts: who holds them, are they monitored?
+- The DNS registrar and domain accounts specifically. Losing them defeats everything else.
+
+## 7.2: Secrets in git history and public places
+
+- Check secret scanning status first (Track 6.1). It covers known provider patterns only.
+- For a deeper pass, ask before running a history scanner such as `gitleaks` or `trufflehog` if one is already installed. Do not install one without asking. Report file, commit and secret type, never the value.
+- Grep the working tree for committed `.env` files, private keys (`-----BEGIN`), cloud key prefixes, and credentials in IaC state, notebooks, test fixtures and CI logs.
+- `open-source` or a repo that was ever public: assume any secret ever committed is compromised.
+
+| Finding | Severity |
+| --- | --- |
+| Live secret in a public repo or its history | **CRITICAL** — rotate first, then clean up |
+| Live secret in a private repo | **HIGH** |
+| Terraform state, database dump or backup committed | **HIGH** |
+| `.env` not in `.gitignore` | **MEDIUM** |
+
+Removing a secret from history does not un-leak it. **Rotation is the fix.**
+
+Also ask about secrets outside the repo: public package tarballs and container images (build args, baked-in `.npmrc`), client-side bundles (keys that must stay server-side), public paste and gist accounts of employees, and public CI logs.
+
+## 7.3: Public storage and data services
+
+- AWS: `aws s3control get-public-access-block --account-id {id}` — account-level block not fully enabled — **HIGH**. Per bucket: `aws s3api get-public-access-block --bucket {name}` and `aws s3api get-bucket-policy-status --bucket {name}`. A public bucket not intended as a public website or asset host — **CRITICAL**.
+- GCP: `gcloud asset search-all-iam-policies --scope={scope} --query='policy:allUsers OR policy:allAuthenticatedUsers'` — each result needs a documented reason, otherwise **HIGH**.
+- Other providers: ask for the equivalent (R2 public buckets and `r2.dev` URLs, Azure blob anonymous access, Supabase and Firebase rules).
+- Databases, caches, queues and search clusters with a public IP — **CRITICAL** without auth, **HIGH** with auth. They belong on a private network.
+- Public snapshots, AMIs and container images containing application code or config — **HIGH**.
+- Intentionally public buckets: check that listing is disabled and nothing sensitive shares the bucket — **MEDIUM** otherwise.
+
+## 7.4: Third parties with access
+
+Ask the user to list SaaS tools holding production data or credentials (CI, observability, support desk, analytics, AI coding tools, browser extensions with repo access).
+
+- OAuth apps and integrations with broad scopes nobody uses — **MEDIUM**, revoke.
+- Vendor API keys with no expiry and full access — **MEDIUM**.
+- AI agents and MCP servers with production credentials or write access: scope them like a CI job (Track 4), and treat content they read as untrusted input.
+
+## 7.5: People
+
+Automated recon collects email formats and employee names for phishing. Ask whether:
+
+- Email authentication is set: SPF, DKIM and a DMARC policy of `quarantine` or `reject` (`dig +short TXT _dmarc.{domain}`). `p=none` or missing — **MEDIUM**.
+- Support and helpdesk staff verify identity before resetting MFA or credentials.
+- There is a way for employees to report suspicious messages, and they know it.

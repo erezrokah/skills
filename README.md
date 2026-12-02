@@ -10,6 +10,10 @@ npx skills@1.4.9 add erezrokah/skills
 
 ## Available Skills
 
+### anti-artex
+
+Interactive guide to harden a company or open source project against autonomous AI pentesting tools such as ARTEX. Asks where to focus, then runs one track at a time: public entry points that should not be public, code audit (via [security-audit](https://github.com/cloudflare/security-audit-skill) and [deepsec](https://github.com/vercel-labs/deepsec)), supply chain (via `supply-chain-auditor`), CI least privilege, static credentials to OIDC, monitoring and alerts, and identity, leaked secrets and storage. Ends with a prioritized scorecard.
+
 ### supply-chain-auditor
 
 Audit a repository for supply chain security risks. Detects ecosystem type, runs category-specific checks, and produces an actionable report with severity ratings.
