@@ -39,7 +39,7 @@ Do not claim that a specific tool performs a specific attack. The capability lis
 
 Detect silently first, then ask. Search the whole repository, not only the root.
 
-In every command in this skill, `{owner}` and `{repo}` are filled in by `gh api`. Every other placeholder (`{org}`, `{env}`, `{default}`, `{domain}`, `{host}`, ...) must be replaced with a real value before running. A 404 from an unreplaced placeholder is not a finding.
+In every command in this skill, `{owner}` and `{repo}` are filled in by `gh api`. `gh api` honors `GH_REPO`, but `gh repo view` without an argument resolves from git remotes and ignores it, and in a fork clone with an `upstream` remote both can pick the wrong repository. Resolve the target once, export `GH_REPO={owner}/{repo}`, pass it explicitly to `gh repo view`, and confirm with `gh api repos/{owner}/{repo} -q .full_name` before any check. Every other placeholder (`{org}`, `{env}`, `{default}`, `{domain}`, `{host}`, ...) must be replaced with a real value before running. A 404 from an unreplaced placeholder is not a finding.
 
 | Signal | Flag |
 | --- | --- |
@@ -50,8 +50,10 @@ In every command in this skill, `{owner}` and `{repo}` are filled in by `gh api`
 | `vercel.json` OR `.vercel/` | `vercel` |
 | `wrangler.{toml,json,jsonc}` | `cloudflare` |
 | `netlify.toml` | `netlify` |
+| `app.json`, `Procfile`, `heroku.yml`, or `HEROKU_API_KEY` in workflows | `heroku` |
+| `isFork: true` from the first command | `fork` — settings on a fork say nothing about upstream, and Dependabot, code scanning and Actions start disabled on forks. Tag such findings as fork artefacts |
 | `*.tf`, `cdk.json`, `serverless.yml`, `Pulumi.yaml` | `iac` |
-| `AWS_ACCESS_KEY_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `AZURE_CLIENT_SECRET`, `*_TOKEN`, `*_API_KEY` referenced as `secrets.*` in workflows (ignore `secrets.GITHUB_TOKEN`, it is issued per job) | `static-creds` |
+| `AWS_ACCESS_KEY_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `AZURE_CLIENT_SECRET`, `*_TOKEN`, `*_API_KEY`, `*_WEBHOOK*` referenced as `secrets.*` in workflows (ignore `secrets.GITHUB_TOKEN`, it is issued per job) | `static-creds` |
 | `id-token: write` in workflows | `oidc-in-use` |
 | `Dockerfile`, `docker-compose.{yml,yaml}`, k8s manifests | `containers` |
 
@@ -91,7 +93,7 @@ Load only the reference file for the chosen track:
 | --- | --- | --- |
 | 1 | Public entry points that should not be public | [references/public-exposure.md](references/public-exposure.md) |
 | 2 | Code audit | [references/code-audit.md](references/code-audit.md) |
-| 3 | Supply chain | Run the `supply-chain-auditor` skill. If missing: `npx skills@1.4.9 add erezrokah/skills --skill supply-chain-auditor`. Do not duplicate its checks here. |
+| 3 | Supply chain | Run the `supply-chain-auditor` skill. If missing, or if an installed copy may be stale: `npx skills@1.4.9 add erezrokah/skills --skill supply-chain-auditor`. Do not duplicate its checks here. It checks pinning only, so also check for known-vulnerable dependencies: open Dependabot alerts (`gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open&severity=critical,high'`), or ask before running the ecosystem's audit command (`npm audit --omit=dev`, `pip-audit`, `cargo audit`), which sends the dependency list to the registry. A known-exploitable vulnerability in a runtime dependency — **HIGH**. An exactly pinned dependency can still be vulnerable. |
 | 4 | CI least privilege | [references/ci-least-privilege.md](references/ci-least-privilege.md) |
 | 5 | Static credentials to OIDC | [references/oidc.md](references/oidc.md) |
 | 6 | Monitoring and alerts | [references/monitoring.md](references/monitoring.md) |
@@ -104,7 +106,7 @@ Severities in the reference files assume the asset guards something. Lower a fin
 For each track:
 
 1. Say what will be checked and what access it needs.
-2. Run the checks. Record every finding as `{track, id, severity, asset, evidence, fix}`, where `id` is the reference section number plus a short slug (`4.5-branch-protection`).
+2. Run the checks. Collect every "ask the user" item of the track into one message; record unanswered ones as `NOT CHECKED`. Record every finding as `{track, id, severity, asset, evidence, fix}`, where `id` is the reference section number plus a short slug (`4.5-branch-protection`).
 3. Report the track's findings, most severe first, each with a concrete fix and the role needed to apply it (repo admin, org owner, cloud admin, DNS admin, developer via PR).
 4. Ask: apply a fix now (code via PR, settings after confirmation), move to the next recommended track, pick another track, or stop.
 
@@ -124,6 +126,6 @@ Do not write the scorecard into a public repository unless the user asks: it is 
 ## Important Notes
 
 - Findings about live exposure are time-sensitive. Report CRITICAL exposure immediately, before finishing the track.
-- If a real secret or active compromise is found, stop the track and tell the user to rotate and investigate before continuing.
+- If a real secret or active compromise is found, stop the track and tell the user to rotate and investigate before continuing. If a match looks like a test fixture or sample (test directories, deliberately vulnerable apps, example keys), ask the user whether it is live before stopping. Still report a fixture when the app loads it at runtime, because every deployment that keeps the default then shares it.
 - Never invent API fields, settings names or SHAs. If a check cannot be run, mark it `NOT CHECKED`.
 - Keep ARTEX references generic. This skill defends against the class of tool, not one repository.

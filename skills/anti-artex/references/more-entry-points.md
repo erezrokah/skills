@@ -31,7 +31,7 @@ Ask about, for every critical system (IdP, cloud, source control, registry, DNS 
 
 - Check secret scanning status first (Track 6.1). It covers known provider patterns only.
 - For a deeper pass, ask before running a history scanner such as `gitleaks` or `trufflehog` if one is already installed. Do not install one without asking. Report file, commit and secret type, never the value.
-- Grep the working tree for committed `.env` files, private keys (`-----BEGIN`), cloud key prefixes, and credentials in IaC state, notebooks, test fixtures and CI logs.
+- Grep the working tree for committed `.env` files, private keys (`-----BEGIN`), cloud key prefixes, and credentials in IaC source and state (for example `private_key = "-----BEGIN` in a Terraform resource), notebooks, test fixtures and CI logs. Use `grep -rl` so only file names are printed, never the matching line.
 - `open-source` or a repo that was ever public: assume any secret ever committed is compromised.
 
 | Finding | Severity |
@@ -49,6 +49,7 @@ Also ask about secrets outside the repo: public package tarballs and container i
 
 - AWS: `aws s3control get-public-access-block --account-id {id}` — account-level block not fully enabled — **HIGH**. Per bucket: `aws s3api get-public-access-block --bucket {name}` and `aws s3api get-bucket-policy-status --bucket {name}`. A public bucket not intended as a public website or asset host — **CRITICAL**.
 - GCP: `gcloud asset search-all-iam-policies --scope={scope} --query='policy:allUsers OR policy:allAuthenticatedUsers'` — each result needs a documented reason, otherwise **HIGH**.
+- Without cloud access, read IaC first: public buckets or ACLs, public subnets, `0.0.0.0/0` ingress on data services, publicly shared snapshots. Record what IaC shows and mark the live state `NOT CHECKED`.
 - Other providers: ask for the equivalent (R2 public buckets and `r2.dev` URLs, Azure blob anonymous access, Supabase and Firebase rules).
 - Databases, caches, queues and search clusters with a public IP — **CRITICAL** without auth, **HIGH** with auth. They belong on a private network.
 - Public snapshots, AMIs and container images containing application code or config — **HIGH**.

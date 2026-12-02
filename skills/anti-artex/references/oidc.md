@@ -8,8 +8,9 @@ Applies to: `github-actions` plus any cloud, registry or deploy target. Needs: c
 
 Names only, never values.
 
-- Secrets from Track 4.1, matched against patterns: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`, `GCP_SA_KEY`, `AZURE_CLIENT_SECRET`, `AZURE_CREDENTIALS`, `NPM_TOKEN`, `PYPI_TOKEN`, `PYPI_API_TOKEN`, `CARGO_REGISTRY_TOKEN`, `DOCKER_PASSWORD`, `DOCKERHUB_TOKEN`, `VERCEL_TOKEN`, `CLOUDFLARE_API_TOKEN`, `KUBECONFIG`, `SSH_PRIVATE_KEY`, `*_PAT`, `GH_TOKEN`.
-- Workflow files: where each is used, and whether an OIDC alternative exists for that target.
+- Every secret from Track 4.1 and every `secrets.*` name in workflow files except `GITHUB_TOKEN`. Common names: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`, `GCP_SA_KEY`, `AZURE_CLIENT_SECRET`, `AZURE_CREDENTIALS`, `NPM_TOKEN`, `PYPI_TOKEN`, `PYPI_API_TOKEN`, `CARGO_REGISTRY_TOKEN`, `DOCKER_PASSWORD`, `DOCKERHUB_TOKEN`, `VERCEL_TOKEN`, `CLOUDFLARE_API_TOKEN`, `HEROKU_API_KEY`, `KUBECONFIG`, `SSH_PRIVATE_KEY`, `*_PAT`, `GH_TOKEN`, `BOT_TOKEN`, `*_ADMIN_TOKEN`, `*_WEBHOOK*`.
+- Workflow files: where each is used, and whether an OIDC alternative exists for that target. A token's scope usually cannot be read without its value. Infer it from the API calls the workflow makes (for example `orgs/{org}/blocks` needs org admin), and record the exact scope as `NOT CHECKED` with the manual step: the token owner's settings page, or the org's list of fine-grained tokens.
+- A credential read by a workflow that untrusted users can trigger (`pull_request_target`, `issue_comment`, `workflow_run`; see Track 3) — escalate one level.
 - Cloud side, if access is available:
   - AWS: `aws iam generate-credential-report` then `aws iam get-credential-report` — IAM users with active access keys, key age and last use.
   - GCP: `gcloud iam service-accounts list`, then `gcloud iam service-accounts keys list --iam-account {email}` — user-managed keys.
@@ -17,7 +18,7 @@ Names only, never values.
 | Finding | Severity |
 | --- | --- |
 | Static cloud credential in CI where the provider supports OIDC | **HIGH** |
-| Static credential with admin or wildcard permissions | **CRITICAL** |
+| Static credential with admin or wildcard permissions | **HIGH**; **CRITICAL** when a workflow that untrusted users can trigger reads it |
 | Access key older than 90 days, or never rotated | **MEDIUM** |
 | Active key not used in 90 days | **MEDIUM** — delete it |
 | Registry publish token where trusted publishing is available | **HIGH** |
@@ -34,8 +35,9 @@ Names only, never values.
 | npm, PyPI, RubyGems, crates.io | Trusted publishing configured on the registry for the exact repo and workflow file |
 | Container registries on the cloud provider (ECR, Artifact Registry, ACR) | The cloud OIDC role above |
 | GHCR | `GITHUB_TOKEN` with `packages: write` on the publishing job only |
+| GitHub API (bot PATs, org admin tokens) | `GITHUB_TOKEN` when it is enough; otherwise a GitHub App installation token from `actions/create-github-app-token`, with only the permissions the job needs |
 | HashiCorp Vault | JWT auth method bound to GitHub claims |
-| Cloudflare, Vercel and other deploy tokens | Check current provider docs for OIDC support. If none: a token scoped to one project, in a protected environment |
+| Cloudflare, Vercel, Heroku, Docker Hub and other deploy or registry tokens | Check current provider docs for OIDC support. If none: a token scoped to one project, in a protected environment |
 
 The job needs `permissions: id-token: write`, and should declare an `environment:` so the token carries an environment claim.
 

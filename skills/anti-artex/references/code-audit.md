@@ -27,7 +27,8 @@ Tell the user:
 
 - Profiles are `quick`, `standard` (default) and `deep`. `quick` and scoped runs are partial coverage.
 - It is source-first: it does not probe deployed endpoints. Facts outside the repo come back as `needs_validation`.
-- It needs Node.js and, to execute target code, an OS-enforced sandbox. Without one, leads stay `needs_validation`.
+- It needs Node.js and, to execute target code, an OS-enforced sandbox. Without one, nothing can reach `confirmed`: every lead stays `needs_validation`.
+- Even `quick` fans out to many subagents. A quick run scoped to the server directories of a mid-size app took about 20 subagents and about 2M tokens.
 - Reports default to `~/security-audit-skill/<repo-name>/run-<N>`, outside the repo. Keep it that way for public repos.
 - Runs are additive. One run does not exhaust the codebase; schedule repeats.
 
@@ -50,7 +51,12 @@ Tell the user:
 
 ## 2.4: Handle the findings
 
-Map tool verdicts onto this skill's scale: confirmed and reachable from the internet without auth — **CRITICAL**; confirmed behind auth — **HIGH**; `needs_validation` — record as **NOT CHECKED** with what would confirm it.
+Map tool verdicts onto this skill's scale, and quote the tool's own severity next to it:
+
+- Confirmed and reachable from the internet without auth — **CRITICAL**.
+- Confirmed behind auth — **HIGH**.
+- `needs_validation` with a source path from an unauthenticated route to the sink, blocked only by the lack of execution — **HIGH (unverified)**. Read reachability from the finding's description: `needs_validation` records have no structured authentication field.
+- Other `needs_validation` (the precondition is outside the repo: config, deployment, library source) — **NOT CHECKED**, with what would confirm it.
 
 Cross-reference with Track 1: a confirmed bug in a service that should not be public is fixed fastest by removing the exposure, then patching.
 

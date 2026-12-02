@@ -4,6 +4,8 @@ Goal: build the same asset list an attacker's recon would build, then decide for
 
 Needs: the list of in-scope domains from intake. Hosting and DNS access improves coverage but is optional.
 
+No domain in scope (for example an open source project with no deployment): mark 1.1–1.3 **N/A**, check 1.4 from IaC, and with confirmation run 1.5 against a local instance bound to `127.0.0.1`. Every self-hosted deployment of the project inherits what 1.5 finds.
+
 ## 1.1: Build the inventory (passive)
 
 Tell the user which third-party services will receive their domain names (crt.sh below) before querying. The data is already public, but the query is theirs to approve.
@@ -47,14 +49,21 @@ Preview environments that can read production secrets or data — escalate one l
 If a CDN or WAF fronts the app, the origin must reject traffic that does not come through it. Check whether origin hostnames or IPs appear in the inventory (CT logs, old DNS records, `origin.`, `direct.`, cloud default hostnames like `*.run.app`, `*.elb.amazonaws.com`, `*.azurewebsites.net`).
 
 - Origin reachable directly and serving the app — **HIGH**. WAF, bot protection and rate limits are bypassed.
+- With IaC: check that workload security groups or firewall rules accept the app port only from the load balancer or CDN, not `0.0.0.0/0`. This needs no live request.
 - Fix: allowlist CDN IP ranges, authenticated origin pulls (mTLS), a private tunnel, or a shared-secret header verified at origin.
 
 ## 1.5: What production leaks about itself
 
 These hand the attacker the map the tool would otherwise have to build. Check the repo build config, and with confirmation fetch the specific URL on production hosts.
 
+Single-page apps return `200` and the HTML index for every unknown path. Fetch `/` first and treat any response with the same content type and size as "not present"; a status code alone produces false positives for `/.git/`, `/.env` and `.map` files.
+
+To list routes shipped in the bundle, grep the main JS file for route definitions (Angular builds emit ``path:`admin` ``, React Router `path:"/admin"`), then for API prefixes such as `/rest/admin` or `/api/admin`.
+
 | Check | Severity |
 | --- | --- |
+| Directory listing or file share public (`/ftp`, `/backup`, `/uploads`, `/logs`, `autoindex on`, `serve-index`) | **CRITICAL** if it lists keys, backups or logs, otherwise **HIGH** |
+| Admin or configuration API answers without a session (one `GET` to an admin endpoint found in the bundle, no credentials) | **HIGH** (CRITICAL if it returns secrets or allows writes) |
 | Source maps served in production (`productionBrowserSourceMaps: true`, `sourcemap: true` with public upload, `.map` files reachable) | **MEDIUM** |
 | OpenAPI/Swagger UI or spec public for a non-public API (`/swagger`, `/api-docs`, `/openapi.json`) | **MEDIUM** (HIGH if it documents admin endpoints) |
 | GraphQL introspection enabled in production for a non-public API | **MEDIUM** |

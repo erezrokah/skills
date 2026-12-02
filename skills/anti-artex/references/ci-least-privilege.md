@@ -19,7 +19,7 @@ List names only:
 | Deploy, cloud, registry or signing credential stored as a **repository** or **organization** secret, not an environment secret | **HIGH** |
 | Organization secret with visibility `all` repositories | **HIGH** (CRITICAL for production credentials) |
 | No environments defined, and workflows deploy | **HIGH** |
-| Same credential used for production and non-production | **MEDIUM** |
+| Same credential used for production and non-production (look for one secret used with different app names, accounts or URLs selected by branch) | **MEDIUM** |
 | Secrets no workflow references | **LOW** — delete them |
 
 Fix: move every sensitive secret into an environment, and reference it only from jobs that declare `environment: {name}`.
@@ -40,7 +40,7 @@ Fix: restrict to protected branches or specific tags, add required reviewers for
 
 ## 4.3: Limit by workflow, not only by branch
 
-Branch restrictions do not stop a new workflow file on an allowed branch from reading the environment's secrets. Options, strongest first:
+Branch restrictions do not stop a new workflow file on an allowed branch from reading the environment's secrets. Job conditions such as `if: github.ref == 'refs/heads/main'` or `if: github.repository == '{org}/{repo}'` protect even less: anyone who can push a workflow file can leave them out. Options, strongest first:
 
 1. Use OIDC and pin the cloud trust policy to the workflow (`job_workflow_ref`) and environment (Track 5).
 2. Require changes to `.github/workflows/` to be reviewed: a `CODEOWNERS` entry for `.github/` plus a ruleset requiring code owner review.
@@ -53,7 +53,7 @@ No control on who can change workflow files on deploy branches — **MEDIUM**.
 - `gh api repos/{owner}/{repo}/actions/permissions/workflow`:
   - `default_workflow_permissions: write` — **HIGH**. Fix: set to `read`.
   - `can_approve_pull_request_reviews: true` — **MEDIUM**. A workflow can approve its own PR.
-- In workflow files (**N/A** if there are none): no top-level `permissions:` block — **MEDIUM**. `permissions: write-all` — **HIGH**. Fix: `permissions: {}` or `contents: read` at the top, with per-job grants.
+- In workflow files (**N/A** if there are none): no top-level `permissions:` block and at least one job without its own `permissions:` — **MEDIUM**, one finding per workflow file. `permissions: write-all` — **HIGH**. Fix: `permissions: {}` or `contents: read` at the top, with per-job grants.
 - `gh api repos/{owner}/{repo}/actions/permissions`: `allowed_actions: all` — **LOW**; `sha_pinning_required: false` — **LOW** (enforces what Track 3 checks).
 - Org defaults, if `org`: `gh api orgs/{org}/actions/permissions/workflow`.
 
