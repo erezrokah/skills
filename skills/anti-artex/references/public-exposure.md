@@ -1,0 +1,76 @@
+# Track 1: Public Entry Points That Should Not Be Public
+
+Goal: build the same asset list an attacker's recon would build, then decide for each asset whether it should be public at all.
+
+Needs: the list of in-scope domains from intake. Hosting and DNS access improves coverage but is optional.
+
+## 1.1: Build the inventory (passive)
+
+Tell the user which third-party services will receive their domain names (crt.sh below) before querying. The data is already public, but the query is theirs to approve.
+
+- **Certificate transparency:** `curl -s 'https://crt.sh/?q=%25.{domain}&output=json'` and collect unique `name_value` entries. Every certificate ever issued for a hostname is public, including `staging-`, `internal-`, `admin-` names.
+- **DNS:** if the user has DNS provider access, export the zone. It is more complete than CT logs. Otherwise resolve each discovered name with `dig +short {host}` and `dig +short CNAME {host}`.
+- **Hosting platforms:** list projects and their domains for each detected platform (`vercel project list`, Cloudflare dashboard or API, Netlify sites, cloud load balancers).
+- **Repo config:** grep the repo for hostnames in IaC, `wrangler.*`, `vercel.json`, `netlify.toml`, workflow `environment.url` values and `.env.example`.
+
+Output a table: `host | resolves to | source | owner | purpose | intended audience (public / customers / employees / nobody)`. Ask the user to fill in the audience for anything unclear. **Unknown owner or purpose is itself a HIGH finding.**
+
+## 1.2: Classify each host
+
+Ask before sending requests. List the hosts, then for each run a single `curl -sI https://{host}` and record status, redirects and auth challenges. No path brute forcing, no login attempts.
+
+| Observation | Severity |
+| --- | --- |
+| Internal tool, admin panel, dashboard, database UI, CI server or observability UI reachable without auth | **CRITICAL** |
+| Dev, staging or preview environment reachable without auth | **HIGH** (CRITICAL if it uses production data or credentials) |
+| Host intended for employees protected only by an app-level login page | **MEDIUM** — the login page and everything behind a bypass is still attack surface |
+| CNAME points to a deprovisioned service (no such bucket, app or site) | **HIGH** — subdomain takeover |
+| DNS record resolves to an IP the company no longer owns | **HIGH** |
+| Host intended for nobody (forgotten, deprecated) | **HIGH** — delete it |
+| Public host with a documented owner and purpose | **PASS** |
+
+Common name patterns to look at first: `dev`, `staging`, `stg`, `test`, `qa`, `preview`, `demo`, `internal`, `admin`, `vpn`, `grafana`, `kibana`, `jenkins`, `argocd`, `sentry`, `metabase`, `retool`, `storybook`, `docs-internal`, `api-dev`, `old`, `legacy`.
+
+## 1.3: Preview and development deployments
+
+Preview URLs are guessable or discoverable and often run unreviewed branch code with real credentials.
+
+- **Vercel** (`vercel`): `vercel project protection {name} --json`. Deployment protection off for previews — **HIGH**. Also review Protection Bypass for Automation tokens and shareable links.
+- **Cloudflare Workers** (`cloudflare`): in `wrangler.*`, check `workers_dev` and `preview_urls`. A production Worker also served on `*.workers.dev`, or preview URLs enabled without Cloudflare Access in front — **HIGH**. Fix: set both to `false`, or put Access on them.
+- **Netlify** (`netlify`): deploy previews and branch deploys without password or SSO protection — **HIGH**.
+- **Anything else:** PR environments, ephemeral clusters, tunnels (ngrok, cloudflared) left running — ask.
+
+Preview environments that can read production secrets or data — escalate one level.
+
+## 1.4: Direct-to-origin access
+
+If a CDN or WAF fronts the app, the origin must reject traffic that does not come through it. Check whether origin hostnames or IPs appear in the inventory (CT logs, old DNS records, `origin.`, `direct.`, cloud default hostnames like `*.run.app`, `*.elb.amazonaws.com`, `*.azurewebsites.net`).
+
+- Origin reachable directly and serving the app — **HIGH**. WAF, bot protection and rate limits are bypassed.
+- Fix: allowlist CDN IP ranges, authenticated origin pulls (mTLS), a private tunnel, or a shared-secret header verified at origin.
+
+## 1.5: What production leaks about itself
+
+These hand the attacker the map the tool would otherwise have to build. Check the repo build config, and with confirmation fetch the specific URL on production hosts.
+
+| Check | Severity |
+| --- | --- |
+| Source maps served in production (`productionBrowserSourceMaps: true`, `sourcemap: true` with public upload, `.map` files reachable) | **MEDIUM** |
+| OpenAPI/Swagger UI or spec public for a non-public API (`/swagger`, `/api-docs`, `/openapi.json`) | **MEDIUM** (HIGH if it documents admin endpoints) |
+| GraphQL introspection enabled in production for a non-public API | **MEDIUM** |
+| Admin or internal routes shipped in the public JS bundle | **MEDIUM** — authorization must be enforced on the server regardless |
+| Debug endpoints, stack traces, framework debug mode, `/.git/`, `/.env`, actuator or metrics endpoints public | **CRITICAL** if secrets or internals are exposed, otherwise **HIGH** |
+| Rate limiting keyed on a client-supplied header (`X-Forwarded-For`) when not behind a trusted proxy | **MEDIUM** |
+
+## Fixes, in order of preference
+
+1. **Delete it.** Forgotten hosts, old environments and dangling DNS records.
+2. **Take it off the internet.** Private network, VPN or tunnel with no public DNS record.
+3. **Put identity in front of it.** An identity-aware proxy (Cloudflare Access, Google IAP, AWS Verified Access, Tailscale, or the platform's own deployment protection) that authenticates with the company IdP **before** any request reaches the app.
+4. **Stop advertising it.** Use a wildcard certificate for internal names so individual hostnames do not appear in CT logs. This reduces discovery only; it is not access control.
+
+App-level login alone is not a fix for internal tools: the app's own vulnerabilities stay reachable.
+
+## Keep it fixed
+
+Recommend (Track 6 covers alerts): an owner for every DNS record, removing DNS before deprovisioning the resource behind it, deployment protection as an org default for new projects, and CT log monitoring for new certificates on company domains.
