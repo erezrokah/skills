@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: anti-artex-ci-branch-guards
+description: "The CI least privilege track treats an `if: github.ref` job condition as no protection, flags one deploy key shared by production and staging, and does not flag missing top-level permissions when every job declares its own."
+tags: [anti-artex]
+context:
+  scaffold_script: fixture.sh
