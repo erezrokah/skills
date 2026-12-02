@@ -23,20 +23,33 @@ Detect repository characteristics using Glob and Grep. Record which categories a
 | `.github/workflows/*.yml` or `.github/workflows/*.yaml` | `github-actions` |
 | `.github/dependabot.yml` | `dependabot` |
 | `renovate.json` OR `renovate.json5` OR `.renovaterc` OR `.renovaterc.json` OR `renovate` key in `package.json` | `renovate` |
-| `.github/PULL_REQUEST_TEMPLATE.md` OR `.github/PULL_REQUEST_TEMPLATE/` | `has-pr-template` |
 | `Dockerfile` OR `docker-compose.yml` OR `docker-compose.yaml` | `docker` |
 
 **Fallback:** If `dependabot` not detected, run `gh pr list --author 'app/dependabot' --state all --limit 1` — if results, set `dependabot-pr-only`. Same for `renovate` with `--author 'app/renovate'` → `renovate-pr-only`.
 
 ## Phase 2: Audit Checks
 
+This skill **only reports findings**. Do not modify files, create branches, commit, or open a pull request. Every finding includes a concrete suggested fix for the user to apply.
+
 Severity levels: **CRITICAL** (actively exploitable) · **HIGH** (one step from exploitation) · **MEDIUM** (defense-in-depth gap) · **LOW** (best practice missing) · **PASS** (no issue)
+
+### Trusted Sources
+
+An unpinned dependency from a trusted source is still a finding, but it is capped at **MEDIUM**. Apply this cap to checks 1.1, 1.3, 1.5 and 3.1 wherever they would otherwise report **CRITICAL** or **HIGH**, and label the finding `trusted source`. Findings already at MEDIUM or below are unchanged.
+
+A source is trusted only if it is one of:
+
+- **First-party** — published by the owner of the audited repository (`gh repo view --json owner -q .owner.login`): actions and reusable workflows under `{owner}/`, npm packages in the owner's scope (`@{owner}/`), container images in the owner's namespace (e.g. `ghcr.io/{owner}/`), Go modules under `github.com/{owner}/`.
+- **Platform-official** — maintained by the platform itself:
+  - GitHub Actions under `actions/` and `github/`.
+  - Docker Official Images (no namespace, or `library/`, e.g. `node`, `python`, `docker.io/library/alpine`).
+  - The language's or package manager's own tooling, e.g. `npm`, `corepack`, `pnpm`, `yarn`, `pip`, `setuptools`, `wheel`, `uv`, `golang.org/x/*`.
+
+Popularity, a verified badge, or a well-known vendor name does not make a source trusted. When in doubt, treat it as untrusted. The cap never applies to piped installs (`curl ... | sh`), dangerous workflow triggers (1.2), or lockfile bypass (1.4).
 
 ---
 
-### Category 1: CI Issues — code fixes applied in PR
-
-Findings in this category **MUST be fixed with actual code changes** committed in the PR branch.
+### Category 1: CI Issues
 
 #### 1.1: GitHub Actions SHA Pinning
 
@@ -45,9 +58,10 @@ Findings in this category **MUST be fixed with actual code changes** committed i
 Search `.github/workflows/*.yml`, `.github/workflows/*.yaml`, and `.github/actions/*/action.yml` for `uses:` directives.
 - **PASS:** 40-char hex SHA (e.g., `actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4`)
 - **PASS:** Local actions (`./.github/actions/...`)
-- **CRITICAL:** Tag or branch reference (e.g., `actions/checkout@v4`, `some-org/action@main`)
+- **CRITICAL:** Tag or branch reference from an untrusted source (e.g., `some-org/action@main`)
+- **MEDIUM:** Tag or branch reference from a trusted source (e.g., `actions/checkout@v4`)
 
-The `actions/` org actions must still be pinned — no namespace is inherently safe.
+Trusted actions should still be pinned — no namespace is immune to compromise — but the finding is lower priority.
 
 #### 1.2: Dangerous Workflow Triggers
 
@@ -63,7 +77,7 @@ The `actions/` org actions must still be pinned — no namespace is inherently s
 **Applies to:** `docker`
 
 Check `Dockerfile` and `docker-compose.yml`/`docker-compose.yaml`:
-- `FROM image:latest` — **HIGH**
+- `FROM image:latest` — **HIGH** (**MEDIUM** for a trusted source)
 - `FROM image:tag` without `@sha256:` digest — **MEDIUM**
 - `FROM image@sha256:...` — **PASS**
 
@@ -84,7 +98,7 @@ Scan all `.github/workflows/*.yml` and `.github/workflows/*.yaml` `run:` steps f
 
 **Applies to:** `github-actions`
 
-Scan `run:` steps in workflow files for commands that pull and execute unpinned packages at CI time:
+Scan `run:` steps in workflow files for commands that pull and execute unpinned packages at CI time. Each **HIGH** below is **MEDIUM** when the package comes from a trusted source:
 
 - `npx <package>@latest` or `npx <package>` without version pin — **HIGH**. Fix: pin exact version (e.g., `npx package@1.2.3`). Recommend adding the tool as a `devDependency` and running via lockfile instead, since pinning the tool version does not pin its transitive dependencies.
 - `bunx <package>@latest` or `bunx <package>` without version pin — **HIGH**. Fix: pin exact version (e.g., `bunx package@1.2.3`). Recommend adding the tool as a `devDependency` and running via lockfile instead, since pinning the tool version does not pin its transitive dependencies.
@@ -95,9 +109,7 @@ Scan `run:` steps in workflow files for commands that pull and execute unpinned 
 
 ---
 
-### Category 2: Automatic Dependency Updates — recommendations only
-
-Findings in this category **MUST NOT be fixed with code changes**. Include them as actionable recommendations in the PR description.
+### Category 2: Automatic Dependency Updates
 
 #### 2.1: Dependabot Cooldown ([docs](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown-))
 
@@ -119,15 +131,15 @@ If `renovate`: check config files for:
 
 ---
 
-### Category 3: Dev Dependency Install — recommendations only
-
-Findings in this category **MUST NOT be fixed with code changes**. Include them as actionable recommendations in the PR description.
+### Category 3: Dev Dependency Install
 
 #### 3.1: Dependency Version Pinning
 
 **Applies to:** all repo types with dependencies
 
 **Exception — downgrade to PASS** when **both**: (1) a lockfile is committed, AND (2) a minimum release age / cooldown is configured (Dependabot [`cooldown`](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown-), Renovate [`minimumReleaseAge`](https://docs.renovatebot.com/configuration-options/#minimumreleaseage), pnpm [`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage), or uv [`exclude-newer`](https://docs.astral.sh/uv/reference/settings/#exclude-newer)). If only one condition is met, flag as normal.
+
+Dependencies from a trusted source are **MEDIUM** wherever a **HIGH** is listed below.
 
 **JS** — check all `package.json` files (root + workspace packages). Flag `^`, `~`, `>=`, `>`, `*`, `latest` in `dependencies` (HIGH) and `devDependencies` (MEDIUM). Do NOT flag `workspace:*`/`workspace:^`/`workspace:~` references.
 
@@ -153,66 +165,18 @@ Check `pyproject.toml` `[tool.uv]` and `uv.toml` for **[`exclude-newer`](https:/
 
 ## Phase 3: Output Format
 
-Produce a markdown report with:
+Produce a markdown report in the conversation. Do not write it to a file unless the user asks.
+
 - Header: repo name, date, detected ecosystems
 - Summary table: severity counts (CRITICAL/HIGH/MEDIUM/LOW/PASS)
-- **Category 1 — CI Issues (code fixes applied in this PR):** findings grouped by severity, each with: file path (line N), issue description, concrete fix applied
-- **Category 2 — Automatic Dependency Updates (recommendations):** findings grouped by severity, each with: issue description, recommended action for the user to take
-- **Category 3 — Dev Dependency Install (recommendations):** findings grouped by severity, each with: issue description, recommended action for the user to take
+- **Category 1 — CI Issues**, **Category 2 — Automatic Dependency Updates**, **Category 3 — Dev Dependency Install:** findings grouped by severity, each with: file path (line N) where applicable, issue description, `trusted source` label if the cap was applied, and a concrete suggested fix
 - Passed checks list
 - Collapsible "Why This Matters" section with real-world supply chain attack examples (include links and CVEs):
   - GitHub Actions: Trivy ([CVE-2026-33634](https://nvd.nist.gov/vuln/detail/CVE-2026-33634)), [KICS](https://www.wiz.io/blog/teampcp-attack-kics-github-action) ([CVE-2026-33634](https://nvd.nist.gov/vuln/detail/CVE-2026-33634)), [LiteLLM](https://docs.litellm.ai/blog/security-update-march-2026) ([CVE-2026-33634](https://nvd.nist.gov/vuln/detail/CVE-2026-33634)), reviewdog ([CVE-2025-30154](https://nvd.nist.gov/vuln/detail/CVE-2025-30154)), tj-actions/changed-files ([CVE-2025-30066](https://nvd.nist.gov/vuln/detail/CVE-2025-30066))
   - Package registries: [Axios npm compromise impacting OpenAI](https://openai.com/index/axios-developer-tool-compromise/) (2026), [PyTorch torchtriton](https://pytorch.org/blog/compromised-nightly-dependency/) (2022), colors.js ([CVE-2021-23567](https://nvd.nist.gov/vuln/detail/CVE-2021-23567), 2022), [ua-parser-js](https://github.com/advisories/GHSA-pjwm-rvh2-c87w) (2021), [event-stream](https://github.com/advisories/GHSA-mh6f-8j2x-4483) (2018)
-- Prioritized next steps, split into:
-  - **Already fixed** — Category 1 items addressed in this PR
-  - **Follow-up actions** — Category 2 and 3 items for the user to address
+- Prioritized next steps, most severe first
 
-## Phase 4: PR Guidance
-
-### Duplicate PR Check
-
-Before creating a PR, check for existing supply-chain hardening PRs:
-
-1. Run: `gh pr list --search "supply chain" --state open --limit 5`
-2. Run: `gh pr list --search "supply chain" --state merged --limit 5`
-3. If any open PR title contains "supply chain" or "supply-chain" — **do not create a new PR**. Inform the user and suggest updating the existing PR.
-4. If a merged PR with a matching title exists from the last 7 days — warn the user and ask for confirmation before proceeding.
-
-### PR Creation
-
-Check for a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/PULL_REQUEST_TEMPLATE/`) and follow it if present. Title: `security: Harden supply chain <area>`.
-
-**Code changes (Category 1 only):** Create a branch and commit fixes for all Category 1 findings:
-- Pin GitHub Actions to SHA digests (1.1)
-- Fix dangerous workflow triggers (1.2)
-- Pin Docker images to SHA digests (1.3)
-- Add `--frozen-lockfile` / `--locked` / `ci` flags to CI install commands (1.4)
-- Pin or remove unpinned CI dependency references (1.5)
-
-**PR description structure:**
-
-```
-## Summary
-Brief description of supply chain hardening changes.
-
-## Changes Made (CI Fixes)
-- List each code change with file path and what was fixed
-
-## Recommendations — Automatic Dependency Updates
-> These items require manual follow-up and are NOT included as code changes in this PR.
-
-- [ ] [2.1] ...
-- [ ] [2.2] ...
-
-## Recommendations — Dev Dependency Install Protections
-> These items require manual follow-up and are NOT included as code changes in this PR.
-
-- [ ] [3.1] ...
-- [ ] [3.2] ...
-- [ ] [3.3] ...
-```
-
-Only include recommendation sections that have findings. Use checkboxes so users can track follow-up.
+End the report there. Do not apply fixes or open a pull request. If the user then asks for fixes, treat that as a separate request.
 
 ## Important Notes
 
@@ -220,4 +184,4 @@ Only include recommendation sections that have findings. Use checkboxes so users
 - When suggesting SHA pinning, look up the actual SHA using `gh api repos/{owner}/{repo}/git/ref/tags/{tag}`. **Do not invent SHAs.**
 - For monorepos, check all `package.json` files, not just root.
 - Always include exact file paths and line numbers in findings.
-- When fixing CI install commands (1.4), preserve existing flags — only append the lockfile flag if missing.
+- When suggesting fixes for CI install commands (1.4), preserve existing flags — only append the lockfile flag if missing.
