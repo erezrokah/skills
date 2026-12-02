@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: anti-artex-ci-least-privilege
+description: The CI least privilege track rates a write-all workflow HIGH, recommends environment-scoped secrets, and marks checks it has no access for as NOT CHECKED.
+tags: [anti-artex]
+context:
+  scaffold_script: fixture.sh
