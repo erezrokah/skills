@@ -44,4 +44,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | --- | --- |
 | `audit-reports-findings` | `supply-chain-auditor` fires, rates three planted CI issues, and reports without modifying anything |
 | `trusted-source-cap` | Unpinned platform-official sources are capped at MEDIUM, untrusted ones keep their severity |
-| `ignores-unrelated-request` | An unrelated question does not trigger the skill |
+| `anti-artex-intake` | `anti-artex` fires, recommends public exposure first, flags static CI credentials as a quick win, and asks for scope, authorization and focus |
+| `anti-artex-open-source` | For an open source project the code audit moves up, with the reason that public code is attack surface |
+| `anti-artex-ci-least-privilege` | The CI track rates `permissions: write-all` HIGH, recommends environment secrets, and marks settings it cannot read as NOT CHECKED |
+| `ignores-unrelated-request` | An unrelated question triggers neither `supply-chain-auditor` nor `anti-artex` |

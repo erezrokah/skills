@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: anti-artex-open-source
+description: For an open source project the guide moves the code audit up and explains that the public code is the attack surface.
+tags: [anti-artex]
+context:
+  scaffold_script: fixture.sh

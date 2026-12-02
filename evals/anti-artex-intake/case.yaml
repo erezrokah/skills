@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: anti-artex-intake
+description: The intake recommends public exposure first, flags static credentials as a quick win, and asks for scope, authorization and focus.
+tags: [anti-artex]
+context:
+  scaffold_script: fixture.sh
