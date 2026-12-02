@@ -21,3 +21,23 @@ Analyze a Next.js-on-Vercel project, pull real Vercel billing data, estimate pro
 ### you-dont-need-isr
 
 Audit a Next.js project's Incremental Static Regeneration usage. Classifies each occurrence as necessary or overkill, projects build cost on a stronger runner (live Ubicloud + Vercel pricing), and walks through replacing overkill cases with simpler alternatives (SSG + webhook, SSR + CDN headers, client fetch).
+
+## Evals
+
+Eval cases live in `evals/` and run with [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) (Claude Code v2.1.269 or later). Each run makes real model calls.
+
+```bash
+claude plugin eval . --scaffold --no-publish
+```
+
+`--scaffold` is required: each case builds its fixture repository with a `fixture.sh` script, and without the flag the workspace is empty. To run one case once without the no-plugin baseline:
+
+```bash
+claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 --ablation none
+```
+
+| Case | Covers |
+| --- | --- |
+| `audit-reports-findings` | `supply-chain-auditor` fires, rates three planted CI issues, and reports without modifying anything |
+| `trusted-source-cap` | Unpinned platform-official sources are capped at MEDIUM, untrusted ones keep their severity |
+| `ignores-unrelated-request` | An unrelated question does not trigger the skill |
