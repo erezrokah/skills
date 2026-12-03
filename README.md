@@ -30,6 +30,12 @@ Analyze a Next.js-on-Vercel project, pull real Vercel billing data, estimate pro
 
 Audit a Next.js project's Incremental Static Regeneration usage. Classifies each occurrence as necessary or overkill, projects build cost on a stronger runner (live Ubicloud + Vercel pricing), and walks through replacing overkill cases with simpler alternatives (SSG + webhook, SSR + CDN headers, client fetch).
 
+## Releases
+
+The plugin has one version for all skills, set in `.claude-plugin/plugin.json`. Claude Code keeps users on that version until it changes, so merged changes reach users with the next release, not with every commit.
+
+[release-please](https://github.com/googleapis/release-please) opens a release pull request from the `feat:` and `fix:` titles of merged pull requests. Merging it bumps the version, updates `CHANGELOG.md`, and creates a `vX.Y.Z` tag and GitHub release. `chore:` changes do not trigger a release on their own.
+
 ## Evals
 
 Eval cases live in `evals/` and run with [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) (Claude Code v2.1.269 or later). Each run makes real model calls.
