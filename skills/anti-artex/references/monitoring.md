@@ -6,13 +6,13 @@ For each item ask three questions: is it logged, is there an alert, and does the
 
 ## 6.1: Source control and CI
 
-- Secret scanning and push protection: `gh api repos/{owner}/{repo} -q .security_and_analysis`.
+- Secret scanning and push protection: `gh api repos/{owner}/{repo} -q .security_and_analysis`. The field is missing for callers without admin rights. That is `NOT CHECKED`, not disabled. The alerts endpoint returns 404 to the same callers.
   - `secret_scanning` disabled — **HIGH**. `secret_scanning_push_protection` disabled — **HIGH**.
-  - Open alerts: `gh api 'repos/{owner}/{repo}/secret-scanning/alerts?state=open&per_page=1'` — any open alert is **CRITICAL** until the secret is rotated.
+  - Open alerts: `gh api 'repos/{owner}/{repo}/secret-scanning/alerts?state=open&per_page=1'` — any open alert is **CRITICAL** until the secret is rotated. No alerts does not mean no secrets: scanning matches known provider patterns only, and may not cover history imported into a fork. Run Track 7.2 regardless.
 - Dependency alerts: `gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=1'` — 403 "disabled" is **MEDIUM**.
-- Audit log, if `org`: `gh api orgs/{org}/audit-log` (availability depends on plan). No streaming to a SIEM or log store, or nobody reviewing it — **MEDIUM**.
+- Audit log, if `org-admin`: `gh api orgs/{org}/audit-log` (availability depends on plan). No streaming to a SIEM or log store, or nobody reviewing it — **MEDIUM**.
 - Alert on: new deploy key, new PAT or app installation, new outside collaborator, repository made public, branch protection or ruleset changed, environment protection changed, workflow file changed on a deploy branch, new self-hosted runner, secret scanning alert. Each without an alert — **MEDIUM**.
-- Webhooks: `gh api repos/{owner}/{repo}/hooks` (needs the `admin:repo_hook` scope) — unknown destinations are **HIGH**.
+- Webhooks: `gh api repos/{owner}/{repo}/hooks` (needs repo admin) — unknown destinations are **HIGH**. `gh` prints an `admin:repo_hook` scope hint after unrelated 404s; do not treat that hint as the cause.
 
 ## 6.2: External surface
 

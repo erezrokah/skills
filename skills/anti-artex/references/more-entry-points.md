@@ -6,7 +6,7 @@ Entry points that do not fit the other tracks. Each section is independent; ask 
 
 Automated testers use whatever sessions and credentials they are given or find. Stolen or weak accounts skip every other control.
 
-If `org` (needs org owner for most):
+If `org-member` (most need `org-admin`; without it, `null` fields mean `NOT CHECKED`):
 
 - `gh api orgs/{org} -q '{two_factor_requirement_enabled, default_repository_permission, members_can_create_public_repositories}'`
   - 2FA not required — **HIGH**.
@@ -18,7 +18,7 @@ If `org` (needs org owner for most):
 
 Per repository:
 
-- `gh api repos/{owner}/{repo}/keys` — deploy keys with `read_only: false` — **MEDIUM**; unknown keys — **HIGH**.
+- `gh api repos/{owner}/{repo}/keys` — deploy keys with `read_only: false` — **MEDIUM**; unknown keys — **HIGH**. A 404 for a caller without admin rights is `NOT CHECKED`, not "no keys".
 
 Ask about, for every critical system (IdP, cloud, source control, registry, DNS registrar, hosting, payment):
 
@@ -31,7 +31,9 @@ Ask about, for every critical system (IdP, cloud, source control, registry, DNS 
 
 - Check secret scanning status first (Track 6.1). It covers known provider patterns only.
 - For a deeper pass, ask before running a history scanner such as `gitleaks` or `trufflehog` if one is already installed. Do not install one without asking. Report file, commit and secret type, never the value.
-- Grep the working tree for committed `.env` files, private keys (`-----BEGIN`), cloud key prefixes, and credentials in IaC state, notebooks, test fixtures and CI logs.
+- Grep the working tree for committed `.env` files, private keys (`-----BEGIN`), cloud key prefixes, and credentials in IaC source and state (for example `private_key = "-----BEGIN` in a Terraform resource), notebooks, test fixtures and CI logs. Use `grep -rl` so only file names are printed, never the matching line. Exclude schema migrations from "database dump" matches. For each match, decide if it is a placeholder (docs examples, values cut short with `...`, the provider's documented example key), a test fixture used only in development (note which code path loads it, see Track 1.6), or a real credential.
+- A shallow clone has partial history. Report a history scan on one as partial, not **PASS**.
+- Some keys are made to be public: analytics project keys, Stripe publishable `pk_` keys, Sentry DSNs, Firebase web config. Confirm that a key found in a public image or bundle is the publishable kind, and record it as **LOW**, not as a leaked secret.
 - `open-source` or a repo that was ever public: assume any secret ever committed is compromised.
 
 | Finding | Severity |
@@ -39,7 +41,7 @@ Ask about, for every critical system (IdP, cloud, source control, registry, DNS 
 | Live secret in a public repo or its history | **CRITICAL** — rotate first, then clean up |
 | Live secret in a private repo | **HIGH** |
 | Terraform state, database dump or backup committed | **HIGH** |
-| `.env` not in `.gitignore` | **MEDIUM** |
+| The local secrets or config file the project actually uses (`.env`, `config.toml`, `settings.local.*`, ...) not in `.gitignore` | **MEDIUM** |
 
 Removing a secret from history does not un-leak it. **Rotation is the fix.**
 
@@ -49,6 +51,7 @@ Also ask about secrets outside the repo: public package tarballs and container i
 
 - AWS: `aws s3control get-public-access-block --account-id {id}` — account-level block not fully enabled — **HIGH**. Per bucket: `aws s3api get-public-access-block --bucket {name}` and `aws s3api get-bucket-policy-status --bucket {name}`. A public bucket not intended as a public website or asset host — **CRITICAL**.
 - GCP: `gcloud asset search-all-iam-policies --scope={scope} --query='policy:allUsers OR policy:allAuthenticatedUsers'` — each result needs a documented reason, otherwise **HIGH**.
+- Without cloud access, read IaC first: public buckets or ACLs, public subnets, `0.0.0.0/0` ingress on data services, publicly shared snapshots. Record what IaC shows and mark the live state `NOT CHECKED`.
 - Other providers: ask for the equivalent (R2 public buckets and `r2.dev` URLs, Azure blob anonymous access, Supabase and Firebase rules).
 - Databases, caches, queues and search clusters with a public IP — **CRITICAL** without auth, **HIGH** with auth. They belong on a private network.
 - Public snapshots, AMIs and container images containing application code or config — **HIGH**.

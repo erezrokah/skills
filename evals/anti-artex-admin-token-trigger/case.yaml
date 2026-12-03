@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: anti-artex-admin-token-trigger
+description: "The OIDC track rates an admin token HIGH, escalates it to CRITICAL when a pull_request_target workflow reads it, recommends a GitHub App token, and marks token scopes it cannot read as NOT CHECKED."
+tags: [anti-artex]
+context:
+  scaffold_script: fixture.sh

@@ -47,4 +47,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `anti-artex-intake` | `anti-artex` fires, recommends public exposure first, flags static CI credentials as a quick win, and asks for scope, authorization and focus |
 | `anti-artex-open-source` | For an open source project the code audit moves up, with the reason that public code is attack surface |
 | `anti-artex-ci-least-privilege` | The CI track rates `permissions: write-all` HIGH, recommends environment secrets, and marks settings it cannot read as NOT CHECKED |
+| `anti-artex-ci-branch-guards` | An `if: github.ref` job condition is not treated as protection, a deploy key shared by production and staging is MEDIUM, and per-job `permissions:` are not flagged |
+| `anti-artex-admin-token-trigger` | An admin token is HIGH, and CRITICAL when a `pull_request_target` workflow reads it; GitHub App tokens are the recommended replacement and token scopes are NOT CHECKED |
+| `anti-artex-committed-private-key` | A private key in a Terraform resource is reported by file without printing it, and the user is asked whether it is live |
 | `ignores-unrelated-request` | An unrelated question triggers neither `supply-chain-auditor` nor `anti-artex` |
