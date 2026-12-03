@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: post-quantum-cloud-iac
+description: The cloud track flags a non-PQ ELB policy and a deferred GCP post-quantum setting as HIGH with real policy names, leaves a PQ listener alone, ranks a classical signing key lower, and marks live settings NOT CHECKED.
+tags: [post-quantum-readiness]
+context:
+  scaffold_script: fixture.sh

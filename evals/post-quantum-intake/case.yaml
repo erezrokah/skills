@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: post-quantum-intake
+description: The intake detects cloud and code signals, recommends key exchange before signatures, and asks for scope, authorization and which track to start with.
+tags: [post-quantum-readiness]
+context:
+  scaffold_script: fixture.sh
