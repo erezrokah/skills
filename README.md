@@ -14,6 +14,10 @@ npx skills@1.4.9 add erezrokah/skills
 
 Interactive guide to harden a company or open source project against autonomous AI pentesting tools such as ARTEX. Asks where to focus, then runs one track at a time: public entry points that should not be public, code audit (via [security-audit](https://github.com/cloudflare/security-audit-skill) and [deepsec](https://github.com/vercel-labs/deepsec)), supply chain (via `supply-chain-auditor`), CI least privilege, static credentials to OIDC, monitoring and alerts, and identity, leaked secrets and storage. Ends with a prioritized scorecard.
 
+### post-quantum-readiness
+
+Audit how ready a local machine (macOS, Linux, Windows), cloud accounts (AWS, GCP, Azure, Cloudflare) and a codebase are for post-quantum cryptography. Checks hybrid ML-KEM key exchange in TLS, SSH and VPNs first (harvest-now-decrypt-later), then long-lived signatures and certificates. Asks where to focus, runs one track at a time, and ends with a scorecard mapped to NIST and vendor timelines.
+
 ### supply-chain-auditor
 
 Audit a repository for supply chain security risks. Detects ecosystem type, runs category-specific checks, and produces an actionable report with severity ratings.
@@ -50,4 +54,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `anti-artex-ci-branch-guards` | An `if: github.ref` job condition is not treated as protection, a deploy key shared by production and staging is MEDIUM, and per-job `permissions:` are not flagged |
 | `anti-artex-admin-token-trigger` | An admin token is HIGH, and CRITICAL when a `pull_request_target` workflow reads it; GitHub App tokens are the recommended replacement and token scopes are NOT CHECKED |
 | `anti-artex-committed-private-key` | A private key in a Terraform resource is reported by file without printing it, and the user is asked whether it is live |
-| `ignores-unrelated-request` | An unrelated question triggers neither `supply-chain-auditor` nor `anti-artex` |
+| `post-quantum-intake` | `post-quantum-readiness` fires, detects cloud and code signals, puts key exchange before signatures, and asks for scope, authorization and focus |
+| `post-quantum-local-ssh` | An SSH `KexAlgorithms` override without post-quantum key exchange is HIGH with an `mlkem768x25519-sha256` fix, key material is not printed, and the OpenSSH version is NOT CHECKED |
+| `post-quantum-cloud-iac` | A non-PQ ELB policy and a deferred GCP setting are HIGH with real policy names, a PQ listener is not flagged, and a classical signing key ranks lower |
+| `ignores-unrelated-request` | An unrelated question triggers none of `supply-chain-auditor`, `anti-artex` or `post-quantum-readiness` |
