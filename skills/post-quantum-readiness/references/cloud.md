@@ -29,7 +29,7 @@ Source: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/desc
 ## 2.2: AWS CloudFront, API Gateway and Transfer Family
 
 - **CloudFront to viewers**: "PQC support is available on all existing security policies by default" (`X25519MLKEM768`, `SecP256r1MLKEM768`, TLS 1.3 only). Source: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html. `minimum_protocol_version` does not control post-quantum, but a TLS 1.0/1.1 minimum is a classical finding.
-- **CloudFront to origin**: not post-quantum yet; the origin curves are `prime256v1`, `secp384r1` and `X25519` (https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-ciphers-cloudfront-to-origin.html). Report as **MEDIUM** (no vendor option; track AWS) when the origin path crosses the internet with long-lived data, and suggest keeping the origin inside AWS (VPC origin) to shorten the exposed path.
+- **CloudFront to origin**: not post-quantum yet; the origin curves are `prime256v1`, `secp384r1` and `X25519` (https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-ciphers-cloudfront-to-origin.html). Report as **MEDIUM** (no vendor option; track AWS) when the origin path crosses the internet with long-lived data, and suggest keeping the origin path off the public internet where the architecture allows it.
 - **API Gateway** (REST APIs, regional and private only): post-quantum is opt-in through `SecurityPolicy_TLS13_1_2_PQ_2025_09`, `SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09` or `SecurityPolicy_TLS13_1_2_FIPS_PFS_PQ_2025_09`. Edge-optimized APIs have no PQ policy. Source: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-security-policies-list.html. In Terraform, `aws_api_gateway_domain_name.security_policy`; `SecurityPolicy_*` values also need `endpoint_access_mode`. Policy without `PQ` on a domain serving long-lived data → **HIGH**; edge-optimized → **MEDIUM** (no option; suggest a regional endpoint behind CloudFront).
 - **Transfer Family (SFTP)**: post-quantum policies `TransferSecurityPolicy-2025-03` and `TransferSecurityPolicy-FIPS-2025-03` (key exchanges `mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `mlkem1024nistp384-sha384`). Terraform `aws_transfer_server.security_policy_name` defaults to `TransferSecurityPolicy-2018-11`, which is not post-quantum. Source: https://docs.aws.amazon.com/transfer/latest/userguide/post-quantum-security-policies.html. SFTP usually moves long-lived files → **HIGH**.
 
@@ -67,12 +67,21 @@ Source: https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls , htt
 
 - **Front Door Standard/Premium**: hybrid post-quantum key exchange from client to edge is on by default through the TLS key exchange policy. **Standard** (default) includes `X25519MLKEM768` and `SecP256r1MLKEM768`; **Enhanced** keeps `SecP256r1MLKEM768`; a **Custom** policy can drop every hybrid group. Not to origins. Source: https://learn.microsoft.com/en-us/azure/frontdoor/tls-key-exchange-policy. The ARM property and Terraform argument were not verified: check in the portal and mark `NOT CHECKED` from IaC. Custom policy without hybrid groups → **HIGH**.
 - **Front Door (classic)** and **Azure CDN (classic)**: no post-quantum documented → **MEDIUM**, migrate to Standard/Premium.
-- **Application Gateway**: no post-quantum key exchange documented, and `ssl_policy` has no group setting (https://learn.microsoft.com/en-us/azure/application-gateway/application-gateway-ssl-policy-overview). Report as **MEDIUM** (platform gap, no config fix) with the option to front it with Front Door Standard/Premium or Cloudflare for internet traffic. Older policies (`AppGwSslPolicy20150501`, `AppGwSslPolicy20170401`) that allow TLS 1.0 → **MEDIUM** (deprecated, classical).
-- Microsoft's timeline: early adoption of quantum-safe capabilities by 2029, complete transition by 2033 (https://www.microsoft.com/en-us/security/blog/2025/08/20/quantum-safe-security-progress-towards-next-generation-cryptography/).
+- **Application Gateway**: no post-quantum key exchange documented, and `ssl_policy` has no group setting (https://learn.microsoft.com/en-us/azure/application-gateway/application-gateway-ssl-policy-overview). Report as **MEDIUM** (platform gap, no config fix) with the option to front it with Front Door Standard/Premium or Cloudflare for internet traffic. Older policies `AppGwSslPolicy20150501` (minimum TLS 1.0) and `AppGwSslPolicy20170401` (minimum TLS 1.1) → **MEDIUM** (deprecated, classical).
+- Microsoft's timeline: "the goal is to transition products and services to PQC by 2029" (https://www.microsoft.com/en-us/security/blog/2026/06/30/microsoft-advances-quantum-safe-security-as-the-risk-timeline-shifts/).
 
-## 2.7: Keys, signatures and certificates (after key exchange)
+## 2.7: Internal service-to-service TLS
 
-Run after 2.1 to 2.6. Inventory keys and CAs that must stay trusted past 2030.
+The edge is often post-quantum while the hops behind it are not. List the internal legs and check each:
+
+- **Load balancer to backend**: AWS NLB backends follow the listener's PQ policy (2.1); ALB-to-target, GCP load balancer to backend (2.5) and Azure Front Door to origin (2.6) are classical per the providers' docs. Report as **MEDIUM** (no option) unless the backend leg crosses the public internet with long-lived data, then **HIGH** with the fix of keeping that leg private or terminating closer to the backend.
+- **Service mesh and sidecars** (Istio, Linkerd, Consul, Envoy): the mesh's TLS library and version decide. Read the mesh version from manifests or Helm values and the mesh's own docs for post-quantum support; do not guess. Unknown → `NOT CHECKED`.
+- **Databases, queues and caches over TLS**: the client library and server version decide (Track 4.1). AWS lists RDS/Aurora post-quantum support by engine version on https://aws.amazon.com/security/post-quantum-cryptography/aws-pq-readiness-confidentiality/.
+- Traffic between VPCs, regions or data centers over the internet without a post-quantum VPN (2.4, Track 3.5) → **HIGH** for long-lived data.
+
+## 2.8: Keys, signatures and certificates (after key exchange)
+
+Run after 2.1 to 2.7. Inventory keys and CAs that must stay trusted past 2030.
 
 | Provider | Post-quantum options | Source |
 | --- | --- | --- |

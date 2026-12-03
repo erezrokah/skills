@@ -5,11 +5,10 @@ Checked on 2026-12-03. Cite the source with every date in the scorecard. Dates m
 | Date | Milestone | Source |
 | --- | --- | --- |
 | 2024-08-13 | NIST publishes FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) | https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards |
-| 2026-10-27 | NIST IR 8547 final: "NIST will deprecate quantum-vulnerable public-key cryptography after 2030 and disallow its use under NIST standards and guidelines after 2035" | https://csrc.nist.gov/pubs/ir/8547/final |
+| 2024-11-12 | NIST IR 8547 initial public draft, "Transition to Post-Quantum Cryptography Standards": quantum-vulnerable public-key algorithms (RSA, ECDSA, EdDSA, ECDH, finite-field DH) deprecated after 2030 at the 112-bit security level and disallowed after 2035 | https://csrc.nist.gov/pubs/ir/8547/ipd |
+| 2026-10-27 | NIST IR 8547 published as final. Read the dates in the final version before quoting them; this reference was not able to extract its text | https://csrc.nist.gov/pubs/ir/8547/final |
 | 2029 | Cloudflare targets being fully post-quantum secure, including authentication | https://blog.cloudflare.com/post-quantum-roadmap/ |
-| 2029 / 2033 | Microsoft: early adoption of quantum-safe capabilities by 2029, complete transition by 2033 | https://www.microsoft.com/en-us/security/blog/2025/08/20/quantum-safe-security-progress-towards-next-generation-cryptography/ |
-| After 2030 | Quantum-vulnerable public-key algorithms deprecated (NIST IR 8547) | https://csrc.nist.gov/pubs/ir/8547/final |
-| After 2035 | Quantum-vulnerable public-key algorithms disallowed (NIST IR 8547) | https://csrc.nist.gov/pubs/ir/8547/final |
+| 2029 | Microsoft: "the goal is to transition products and services to PQC by 2029" (June 2026, replacing the 2025 plan of early adoption by 2029 and completion by 2033) | https://www.microsoft.com/en-us/security/blog/2026/06/30/microsoft-advances-quantum-safe-security-as-the-risk-timeline-shifts/ |
 
 How to use them:
 

@@ -70,7 +70,7 @@ Data the code encrypts with a public key and stores or sends is exposed exactly 
 | Same for short-lived data | **LOW** |
 | Symmetric encryption (AES-256-GCM, ChaCha20-Poly1305) | **PASS** |
 
-Use the KMS options in Track 2.7 and the Workers APIs in Track 3.6 for library-free migration paths.
+Use the KMS options in Track 2.8 and the Workers APIs in Track 3.6 for library-free migration paths.
 
 ## 4.4: Long-lived signatures (after key exchange)
 

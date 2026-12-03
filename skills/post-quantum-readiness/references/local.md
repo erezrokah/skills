@@ -4,7 +4,7 @@ Facts checked on 2026-12-03. Probe first; use the version tables only to explain
 
 Applies to: every machine in scope. Needs: a shell on the machine (bash/zsh on macOS and Linux, PowerShell on Windows). Commands are read-only. If the session cannot run commands (for example only file tools are allowed), review config files in the workspace and record every probe below as `NOT CHECKED` with the command to run.
 
-Detect the OS first: `uname -s` (`Darwin`, `Linux`) or, in PowerShell, `$PSVersionTable.OS` / `[System.Environment]::OSVersion`. On Windows also record the build: `[System.Environment]::OSVersion.Version` or `Get-ComputerInfo -Property OsName,OsBuildNumber`.
+Detect the OS first: `uname -s` (`Darwin`, `Linux`) or, in PowerShell, `[System.Environment]::OSVersion`. On Windows also record the build: `[System.Environment]::OSVersion.Version` or `Get-ComputerInfo -Property OsName,OsBuildNumber`.
 
 ## 1.1: TLS libraries on the machine
 
@@ -23,6 +23,7 @@ Probe what a library supports (OpenSSL 3.x): `openssl list -tls-groups` and `ope
 | OpenSSL | 3.5.0 and later: ML-KEM, ML-DSA, SLH-DSA; the default TLS 1.3 groups prefer `X25519MLKEM768` | https://openssl-library.org/news/openssl-3.5-notes/ |
 | LibreSSL | 4.3.0 added `X25519MLKEM768` in TLS; 4.4.0 prefers it in libtls. Earlier versions (macOS ships 3.3.6) have none | https://www.libressl.org/releases.html |
 | Schannel (Windows) | Hybrid groups GA on Windows 11 24H2/25H2 and Windows Server 2025 with the 2026 updates, **not enabled by default**: `Enable-TlsEccCurve -Name "X25519_MLKEM768" -Position 0` (Group Policy can override) | https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389 |
+| BoringSSL (Chrome, many Google and Cloudflare tools) | Supports `X25519MLKEM768`; versions are not numbered, so probe the client or check the product's own release notes | https://boringssl.googlesource.com/boringssl/ |
 | Apple (URLSession, Network.framework) | iOS 26, macOS Tahoe 26 and later advertise hybrid key exchange in TLS 1.3 automatically. Probe with `nscurl --tls-diagnostics https://{host}` | https://support.apple.com/en-us/122756 |
 
 Test a host the user confirmed (one confirmation per batch of hosts):
@@ -63,7 +64,7 @@ On Windows: `ssh -V` and `ssh -Q kex` in PowerShell work the same; config is `$e
 | Finding | Severity |
 | --- | --- |
 | A `KexAlgorithms` line (user or system) that leaves out every post-quantum key exchange | **HIGH** — fix: remove the line, or put `mlkem768x25519-sha256,sntrup761x25519-sha512` first |
-| Post-quantum key exchange present but a classical one is ordered first | **MEDIUM** — same fix; for a system file the user cannot edit, a `Host *` block in `~/.ssh/config` with `KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512` puts them back in front |
+| Post-quantum key exchange present but a classical one is ordered first | **HIGH** when the classical one is widely supported (`curve25519-sha256`, `ecdh-sha2-nistp256`): the client's first choice wins, so nearly every server negotiates it. **MEDIUM** when it is rare. Same fix; for a system file the user cannot edit, a `Host *` block in `~/.ssh/config` with `KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512` puts them back in front |
 | OpenSSH older than 9.0 | **HIGH** — upgrade |
 | OpenSSH 9.0 to 9.8 (sntrup only) | **PASS** for key exchange; **LOW** note to upgrade for ML-KEM |
 | `WarnWeakCrypto` turned off | **LOW** |

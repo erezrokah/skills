@@ -18,7 +18,7 @@ A cryptographically relevant quantum computer would break RSA, finite-field Diff
 
 So **key exchange comes first**, ranked by how long the data on the link must stay confidential. Signatures come second, ranked by how long the key or signature must stay trusted. Hybrid key exchange only exists in TLS 1.3: a link limited to TLS 1.2 cannot be post-quantum.
 
-Timelines to cite (see [references/timelines.md](references/timelines.md) for sources): NIST plans to deprecate quantum-vulnerable public-key algorithms after 2030 and disallow them after 2035; Cloudflare targets full post-quantum security, including authentication, by 2029.
+Timelines to cite (see [references/timelines.md](references/timelines.md) for sources): NIST IR 8547 sets the transition away from quantum-vulnerable public-key algorithms (its draft: deprecated after 2030, disallowed after 2035); Cloudflare and Microsoft both target 2029.
 
 ## Rules
 
@@ -87,7 +87,7 @@ Severities rank post-quantum risk, not exploitability today. "Long-lived" data m
 | --- | --- |
 | **CRITICAL** | Broken today, quantum or not: SSH protocol 1, RSA keys under 2048 bits, SHA-1 certificate signatures, export or NULL ciphers, `diffie-hellman-group1-sha1`. Fix these before any post-quantum work. TLS 1.0 and 1.1 are deprecated (RFC 8996) but not broken in the same way: report them as **MEDIUM**, and note they block nothing post-quantum by themselves. |
 | **HIGH** | A link carrying long-lived data over a network the user does not control cannot negotiate hybrid post-quantum key exchange, and the user can fix it: a setting or policy that excludes it, a hard-coded list, or software too old to support it. |
-| **MEDIUM** | Same, but the data is short-lived or the link stays inside a private network; hybrid key exchange is supported but ordered after a classical one so it is never chosen; a TLS 1.2-only path on a link that otherwise could be post-quantum; a signing key or root that must stay trusted past 2030 with no migration plan. |
+| **MEDIUM** | Same, but the data is short-lived or the link stays inside a private network; hybrid key exchange is supported but ordered after a classical one (SSH clients choose by their own order, so Track 1.2 rates that HIGH); a TLS 1.2-only path on a link that otherwise could be post-quantum; a signing key or root that must stay trusted past 2030 with no migration plan. |
 | **LOW** | Signature or certificate algorithms that will need migrating but have a vendor path and no long trust lifetime; inventory gaps; best practice missing. |
 | **PASS** | Hybrid post-quantum key exchange verified (by probe or explicit config). |
 | **N/A** | The thing checked does not exist here. |
