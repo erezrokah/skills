@@ -4,14 +4,9 @@ Goal: find the vulnerabilities an AI agent would find by reading the code, befor
 
 **Open source projects:** recommend this track early. The repository is the attack surface: anyone can run the same class of tool against it at no cost, and they can also diff every release.
 
-## 2.1: Choose the tool
+## 2.1: The tool
 
-| Option | Use when | Cost |
-| --- | --- | --- |
-| **`security-audit` skill** ([cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)) | Default. Runs inside the current coding agent, no extra API key. | Agent usage only, but a `standard` run starts many subagents. Even a scoped run on a large monorepo can use millions of tokens and take most of an hour |
-| **deepsec** ([vercel-labs/deepsec](https://github.com/vercel-labs/deepsec)) | Large repositories where a full-coverage scan of every file is worth paying for, or PR-diff scanning in CI. | Per-file model spend, can be large |
-
-Explain both and let the user choose. Running both is reasonable: they overlap but do not find the same things.
+Use the **`security-audit` skill** ([cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)). It runs inside the current coding agent with no extra API key, so cost is agent usage only — but a `standard` run starts many subagents, and even a scoped run on a large monorepo can use millions of tokens and take most of an hour.
 
 **Large repositories and monorepos:** do not try to cover every file in one run. Rank packages by exposure: authentication and session handling, request routing and middleware, API handlers, code that checks object ownership (records, tenants, teams), token and link verification, webhooks and file upload. Show the ranking. Scan the top slice first, and say in the scorecard that coverage is partial and which packages were left out.
 
@@ -34,24 +29,7 @@ Tell the user:
 - Reports default to `~/security-audit-skill/<repo-name>/run-<N>`, outside the repo. Keep it that way for public repos.
 - Runs are additive. One run does not exhaust the codebase; schedule repeats.
 
-## 2.3: deepsec
-
-**Confirm cost before running.** Its own documentation warns that large codebases can cost thousands of dollars. Start with the read-only plan (`npx deepsec@2.3.16 init --plan --output json`), show the user what it will scan and the per-file cost guidance from the deepsec docs, agree on a cap, and always set it:
-
-```bash
-npx deepsec@2.3.16 init --max-cost-usd {cap} --max-duration {duration}
-```
-
-Tell the user:
-
-- It needs model access: Vercel AI Gateway (default), their own provider key, or a locally logged-in agent CLI (`--model-auth local`).
-- Code snippets are sent to the model provider.
-- Treat it like a coding agent with shell access. Vendored or third-party code in the repo is a prompt-injection risk for the scanner.
-- It writes state to `.deepsec/`. Export findings from inside that directory with `pnpm deepsec export --format md-dir --out {dir}`, and choose an output directory outside a public repo.
-- The caps stop at a resumable boundary. Hitting one is not a failure; ask before resuming with a higher cap.
-- Expect false positives from a single pass; the `revalidate` step lowers them and costs about as much as the first pass.
-
-## 2.4: Handle the findings
+## 2.3: Handle the findings
 
 Map tool verdicts onto this skill's scale, and quote the tool's own severity next to it:
 
@@ -76,8 +54,8 @@ Cross-reference with Track 1: a confirmed bug in a service that should not be pu
 - Ship the fix and the advisory together. A public fix commit without a release leaves every deployment exposed to patch diffing.
 - Keep audit reports and scanner state out of the public repo.
 
-## 2.5: Make it continuous
+## 2.4: Make it continuous
 
-- Run a diff-scoped scan on pull requests (both tools support diff mode), and a full scan on a schedule.
+- Scope a scan to the changed files on pull requests, and run a full scan on a schedule.
 - Enable code scanning if available: `gh api 'repos/{owner}/{repo}/code-scanning/alerts?per_page=1'` returning 404 `no analysis found` means nothing is running — **LOW**. Without security access the call returns 403. Then look for a scanning workflow in `.github/workflows/` (`github/codeql-action`, `semgrep`, and similar): one that runs on pull requests and on the default branch is **PASS**. Whether anyone triages the alerts stays `NOT CHECKED`.
 - Add tests for object-level and function-level authorization on every API route. These are the flaws automated testers find most reliably.
