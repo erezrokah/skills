@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/erezrokah/skills/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### Features
+
+* Add least-privilege principle and standing-access checks to anti-artex ([#30](https://github.com/erezrokah/skills/issues/30)) ([ca83f94](https://github.com/erezrokah/skills/commit/ca83f94d23dd2ca5a21d9fd3afb953688d30c8be))
+
 ## 0.1.0 (2026-12-04)
 
 
