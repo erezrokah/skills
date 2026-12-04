@@ -23,6 +23,8 @@ So the tracks fall into two tiers:
 | **Entry points** — what the tool reaches | 1 Public exposure, 2 Code audit, 3 Supply chain | Remove or fix what is reachable |
 | **Blast radius and detection** — what limits damage after a foothold | 4 CI least privilege, 5 Static credentials to OIDC, 6 Monitoring and alerts, 7 Identity, secrets and storage | One bug should not become full compromise, and someone should notice |
 
+**Least privilege** is the organizing principle of the second tier. Every grant — a CI token (Track 4), a credential (Track 5), a human or service account's standing access, a third-party scope (Track 7) — should be the minimum the job needs, scoped and time-bound where the provider allows, and removed when unused. A permission that is broad "to be safe", or kept because no one revisited it, is a finding, not a convenience. When ranking any grant, ask what a stolen copy of it would reach.
+
 Do not claim that a specific tool performs a specific attack. The capability list above is a floor: workers have a general shell and operators add their own skills.
 
 ## Rules
