@@ -72,3 +72,25 @@ Automated recon collects email formats and employee names for phishing. Ask whet
 - Email authentication is set: SPF, DKIM and a DMARC policy of `quarantine` or `reject` (`dig +short TXT _dmarc.{domain}`). `p=none` or missing — **MEDIUM**.
 - Support and helpdesk staff verify identity before resetting MFA or credentials.
 - There is a way for employees to report suspicious messages, and they know it.
+
+## 7.6: Least privilege for standing access
+
+Tracks 4 and 5 scope CI tokens and credentials. The same test applies to the standing access that humans, roles and service accounts hold all the time: each should carry the minimum its job needs. Broad or unused grants are the fastest way a single stolen session becomes full control.
+
+Cloud IAM (if access is available; otherwise read IaC first and mark the live state `NOT CHECKED`):
+
+- AWS: look for policies that grant `"Action": "*"` on `"Resource": "*"`, and `AdministratorAccess` attached directly to a user rather than assumed through a role (`aws iam list-policies --scope Local`, `aws iam list-attached-user-policies --user-name {user}`). IAM Access Analyzer unused-access findings (`aws accessanalyzer list-findings`) surface permissions, roles and keys that are never used.
+- GCP: `gcloud projects get-iam-policy {project}` — flag the primitive roles `roles/owner` and `roles/editor` bound to members; prefer predefined or custom roles.
+- Azure: `az role assignment list --all` — flag `Owner` or `Contributor` at subscription or management-group scope.
+
+Check current provider commands before asserting a result.
+
+| Finding | Severity |
+| --- | --- |
+| Wildcard admin permission (`*:*`, `AdministratorAccess`, `roles/owner`, `Owner`) held by a human or service account that does not need it | **HIGH** |
+| Admin or broad permission attached directly to a user instead of assumed through a role with conditions | **MEDIUM** |
+| Standing broad access where just-in-time or time-bound elevation is available but unused | **MEDIUM** |
+| Permissions an access analyzer reports as unused, or a role far broader than its actual use | **MEDIUM** — scope it down |
+| No periodic review of who holds admin or production access | **LOW** |
+
+GitHub and SaaS access breadth is covered in 7.1 (default repository permission, outside collaborators, app installations) and 7.4 (OAuth and vendor scopes); apply the same minimum-grant test there. Prefer groups and roles to per-person grants, time-bound elevation to standing admin, and a scheduled access review to a one-time cleanup.
