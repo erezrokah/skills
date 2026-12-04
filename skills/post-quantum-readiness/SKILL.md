@@ -99,8 +99,16 @@ For each track:
 
 1. Say what will be checked, which commands will run, and what access they need.
 2. Run the checks. Collect every "ask the user" item of the track into one message; record unanswered ones as `NOT CHECKED`. Record every finding as `{track, id, severity, asset, evidence, fix}`, where `id` is the reference section number plus a short slug (`1.3-ssh-kex-override`). Evidence is the command and its relevant output line, or the file and line.
-3. Report the track's findings, most severe first, each with a concrete fix and the role needed to apply it (user, local admin, cloud admin, Cloudflare zone admin, developer via PR).
+3. Report the track's findings, most severe first, each with a concrete fix and the role needed to apply it (user, local admin, cloud admin, Cloudflare zone admin, developer via PR). Then list the track's unverified items under the heading **NOT CHECKED**, each with the command or console path that settles it.
 4. Ask: apply a fix now (code via PR, settings after confirmation), move to the next recommended track, pick another track, or stop.
+
+### Fixes
+
+- **Add, don't replace.** Add the post-quantum or hybrid algorithm next to the classical one and keep the classical one for clients that cannot negotiate the new one. Removing the classical algorithm is a later, separate change, made only when the user asks and every peer is known to support the replacement.
+- **Standard hybrids only.** Use hybrids that the protocol or the installed library defines (`X25519MLKEM768`, `mlkem768x25519-sha256`, RFC 9370 additional key exchanges, a library's KEM combiner). Never design a combination of algorithms.
+- **No change is a valid fix.** If the requirement is already met (for example the platform already negotiates hybrid key exchange by default), say so and change nothing.
+- **People do the hard-to-undo work.** Generating, rotating, revoking or deleting keys and certificates, changing production configuration, and contacting vendors are never done by this skill, even after confirmation. Write each as a task with the role that owns it (from step 3), the exact change, and how to verify it.
+- **Pull requests stay open.** Open code fixes as pull requests and never merge them or push to the default branch.
 
 ## Phase 3: Scorecard
 
@@ -110,10 +118,15 @@ When the user stops, or all chosen tracks are done, produce:
 - Summary table: track × severity counts, including `NOT CHECKED`.
 - **Fix first** — up to five findings ordered by: key exchange before signatures, then data lifetime, then internet-facing before internal, then effort.
 - Per-track findings with evidence and fix.
-- **Not checked** — what could not be verified and how to verify it manually.
+- **Coverage** — three separate lists, so a short report is not read as a clean one:
+  - **Examined** — the tracks, sections, machines, accounts and repositories that were actually checked.
+  - **Not examined** — what was in scope but skipped, deferred or out of reach, and why (track not run, no access, user declined, tool missing).
+  - **Not checked** — each `NOT CHECKED` item: the exact command or console path that settles it, and the role that can run it.
 - **Timeline** — which findings must be fixed before the dates in [references/timelines.md](references/timelines.md), with the source for each date.
 
-Do not write the scorecard into a public repository unless the user asks. Offer a path outside the repo or a gitignored directory.
+Offer a machine-readable export next to the scorecard: a CycloneDX 1.6 cryptographic bill of materials (`cbom.json`) built as described in [references/cbom.md](references/cbom.md).
+
+Do not write the scorecard or `cbom.json` into a public repository unless the user asks. Offer a path outside the repo or a gitignored directory.
 
 ## Important Notes
 
