@@ -49,6 +49,17 @@ The job needs `permissions: id-token: write`, and should declare an `environment
 
 Order the migration by blast radius: production cloud admin first, publish tokens next, read-only tokens last. After each migration, **delete the static key at the provider**, not only the GitHub secret.
 
+**Verify the migration actually completed.** OIDC configured next to a static key that still works is not a migration — the old key is still a credential that works from anywhere. After each target moves to OIDC, confirm the static credential is gone at the provider, not just removed from the GitHub secret:
+
+- AWS: `aws iam list-access-keys --user-name {ci-user}` shows no active key for the CI identity. Setting a key `Inactive` is not deleting it.
+- GCP: `gcloud iam service-accounts keys list --iam-account {email}` shows no user-managed key.
+- Registry and SaaS: the old token is revoked at the provider, not only removed from CI.
+
+| Finding | Severity |
+| --- | --- |
+| OIDC configured for a target, but a static credential for the same target is still active | **HIGH** — the migration is incomplete and the leftover key still works from anywhere |
+| Static key left `Inactive`/disabled at the provider instead of deleted | **MEDIUM** — it can be re-enabled; delete it |
+
 ## 5.3: Audit the trust policy
 
 Moving to OIDC with a loose trust policy is the common failure: the credential is short-lived but anyone can ask for one.
@@ -78,3 +89,26 @@ The same rule applies outside CI. Ask about, and flag as **MEDIUM** unless scope
 - Workloads using static cloud keys in environment variables instead of instance, pod or task roles.
 - Developers with long-lived cloud keys on laptops instead of SSO-issued sessions.
 - Service-to-service API keys with no expiry, and deploy keys or PATs owned by a person rather than an app.
+
+## 5.5: Enforce rotation on the credentials that stay
+
+Some credentials cannot move to OIDC: the provider has no OIDC support, or it is a SaaS or service-to-service API key. For every one that stays static, the control is rotation — a short, enforced maximum lifetime, so a leaked key stops working on its own. "We rotate it when we remember" is not a control. Check that an enforced mechanism exists, not that someone rotated it once recently.
+
+Where to look:
+
+- GitHub fine-grained PAT: it carries an expiry (one year maximum); classic PATs can have none. An organization can cap token lifetime with a personal-access-token policy. No expiry is a finding.
+- AWS IAM user keys: there is no native max-age, so rotation has to be enforced out of band — the AWS Config managed rule `access-keys-rotated` (with `maxAccessKeyAge`), or a scheduled rotation job. For a secret stored in AWS Secrets Manager, its native rotation schedule.
+- GCP service-account keys: the org policy constraint `constraints/iam.serviceAccountKeyExpiryHours` caps user-managed key lifetime; without it, those keys never expire.
+- Secret managers and Vault: Vault dynamic secrets are leased and auto-revoked on a short TTL — the strongest form. Prefer them to any long-lived key.
+- Registry and SaaS tokens: set an expiry where the provider allows it (npm granular tokens, Docker organization access tokens, and similar), and name a rotation owner.
+
+Confirm current provider docs before asserting a mechanism exists; where you cannot read whether rotation is enforced, record it as `NOT CHECKED` with the manual step.
+
+| Finding | Severity |
+| --- | --- |
+| Static credential with no expiry and no enforced rotation mechanism | **MEDIUM**; **HIGH** if it has admin or wildcard permissions, or publishes a package |
+| Rotation left to a human on no schedule (no expiry, no config rule, no automated job) | **MEDIUM** |
+| An expiry or max-age policy is enforced and the current key is within it | **PASS** — still prefer OIDC or dynamic secrets where they exist |
+| Whether rotation is actually enforced cannot be read from available access | **NOT CHECKED**, with the manual step: the provider's key and rotation settings |
+
+Rotation only limits the window a leaked key is useful; it does not make the key safe to leak. Rank it below moving to OIDC and above leaving the credential untouched.
