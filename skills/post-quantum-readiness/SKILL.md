@@ -99,7 +99,7 @@ For each track:
 
 1. Say what will be checked, which commands will run, and what access they need.
 2. Run the checks. Collect every "ask the user" item of the track into one message; record unanswered ones as `NOT CHECKED`. Record every finding as `{track, id, severity, asset, evidence, fix}`, where `id` is the reference section number plus a short slug (`1.3-ssh-kex-override`). Evidence is the command and its relevant output line, or the file and line.
-3. Report the track's findings, most severe first, each with a concrete fix and the role needed to apply it (user, local admin, cloud admin, Cloudflare zone admin, developer via PR).
+3. Report the track's findings, most severe first, each with a concrete fix and the role needed to apply it (user, local admin, cloud admin, Cloudflare zone admin, developer via PR). Then list the track's unverified items under the heading **NOT CHECKED**, each with the command or console path that settles it.
 4. Ask: apply a fix now (code via PR, settings after confirmation), move to the next recommended track, pick another track, or stop.
 
 ### Fixes
