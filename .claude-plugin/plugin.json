@@ -1,5 +1,5 @@
 {
   "name": "erezrokah-skills",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Reusable agent skills for security hardening, supply chain auditing, post-quantum readiness and Next.js hosting decisions."
 }
