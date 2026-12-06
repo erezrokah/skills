@@ -31,12 +31,26 @@ Tell the user:
 
 ## 2.3: Handle the findings
 
-Map tool verdicts onto this skill's scale, and quote the tool's own severity next to it:
+Map tool verdicts onto this skill's scale. Rate on two inputs: how bad the result is, from the tool's own severity, and how far the attacker is from it, from the finding's preconditions. Reachability alone never makes a finding CRITICAL: an anonymous outage of one feature that recovers on its own is not the same as anonymous code execution.
 
-- Confirmed and reachable from the internet without auth — **CRITICAL**.
-- Confirmed behind auth — **HIGH**.
-- `needs_validation` with a source path from an unauthenticated route to the sink, blocked only by the lack of execution — **HIGH (unverified)**. Read reachability from the finding's description: `needs_validation` records have no structured authentication field.
-- Other `needs_validation` — rank it as "CRITICAL if confirmed" or "HIGH if confirmed" by the reachability the tool states. If the precondition is outside the repo (config, deployment, library source), record it as **NOT CHECKED**, with what would confirm it.
+For a `confirmed` record, read `severity.overall_severity` and the preconditions in `conditions` and the description, then use this table:
+
+| Tool `overall_severity` | No auth, default config | One extra step (an account, a role, victim interaction, non-default config) |
+| --- | --- | --- |
+| `critical` or `high` | **CRITICAL** | **HIGH** |
+| `medium` | **HIGH** | **MEDIUM** |
+| `low` | **MEDIUM** | **LOW** |
+| `informational` | **LOW** | **LOW** |
+
+- Treat an account anyone can create (open sign-up, free tier) as no auth.
+- Never rate above what the tool's impact supports: **CRITICAL** needs `severity.impact.score` of `high` or `critical`, and **HIGH** needs `medium` or above. Otherwise use the highest level the impact allows.
+- Show the tool's own severity in brackets: `MEDIUM [tool: low, impact: low]`.
+- If you disagree with the tool's severity, keep its value in the brackets and say why in one line. Do not silently re-score it.
+
+`needs_validation` records have no severity. Rate them by the same table, using the impact the lead describes if it is confirmed, and never above **HIGH** until confirmed:
+
+- A source path from an unauthenticated route to the sink, blocked only by the lack of execution — the table's no-auth column, capped at **HIGH**, marked **(unverified)**. Read reachability from the finding's description: `needs_validation` records have no structured authentication field.
+- Other `needs_validation` — rank it as "<level> if confirmed", with the level the table gives for the stated reachability and impact. If the precondition is outside the repo (config, deployment, library source), record it as **NOT CHECKED**, with what would confirm it.
 
 Without a sandbox, most leads come back `needs_validation`, and they still need an order.
 

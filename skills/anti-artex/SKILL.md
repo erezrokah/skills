@@ -107,6 +107,8 @@ Load only the reference file for the chosen track:
 
 Severity scale: **CRITICAL** (reachable and exploitable now) · **HIGH** (one step from exploitation) · **MEDIUM** (defense-in-depth gap) · **LOW** (best practice missing) · **PASS** · **N/A** (the thing checked does not exist here) · **NOT CHECKED** (no access, with manual steps).
 
+Reachability alone does not set the level: also weigh how bad the result is. A finding that anyone can trigger but that only causes a short, self-healing outage of one feature is not CRITICAL. Where a reference file gives a mapping (Track 2, section 2.3), use it.
+
 Severities in the reference files assume the asset guards something. Lower a finding one level when it guards nothing yet (for example an unprotected branch in a repository with no workflows, secrets or releases), and say so.
 
 For each track:
@@ -122,7 +124,7 @@ When the user stops, or all chosen tracks are done, produce:
 
 - Header: scope, date, tracks run, tracks skipped.
 - Summary table: track × severity counts, including `NOT CHECKED`.
-- **Fix first** — up to five findings ordered by: reachable from the internet, then severity, then effort.
+- **Fix first** — up to five findings ordered by: severity, then reachable from the internet, then effort.
 - Per-track findings with evidence and fix.
 - **Not checked** — what could not be verified and how to verify it manually.
 - What is still open: tracks not run, and a reminder that code audits are additive (one run does not exhaust a codebase).
