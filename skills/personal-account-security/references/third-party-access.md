@@ -25,6 +25,8 @@ Ask which of these the user has ever used to sign in elsewhere or connect things
 
 If a browser tool is available and the user agrees, the skill may read the list page in the user's signed-in session to save them reading it out. It reads only: the user removes each entry.
 
+**In the same message that sends the user to a list, say: do not remove anything yet.** Removing a "Sign in with ..." entry can lock them out of a service they still use (section 5.4), and with the list open they may start removing entries before that comes up.
+
 ## 5.3: Review each entry
 
 Go through the list in batches of about ten. For each entry ask:
