@@ -12,6 +12,10 @@ Use them in this order:
 
 The lookup sends the email address to a third party. Before suggesting it, say so and ask if the user wants to. The user types the address on the site themselves: do not run the lookup for them, and do not put the address in a URL or a search query. If they decline, record `NOT CHECKED` and continue with sources 1 and 2.
 
+**Alerts for future breaches.** A lookup only covers breaches known today. Offer the free alerts at `haveibeenpwned.com/NotifyMe`, which email the user when their address appears in a new breach. Unlike a single lookup, signing up leaves the address stored with the service, so say so and let the user decide. The user enters the address themselves, then opens the verification link in the email that arrives: a link they requested a moment ago is fine to open. Suggest it for each email address they use to sign in to accounts. Not signed up: **LOW**. Declined: record it as a decision, not an open finding.
+
+When an alert arrives later, the user goes to the breached service directly and changes that password (Track 3). An alert they did not sign up for, or one that asks for a password, is a scam.
+
 Never type a password into a breach lookup site, and never suggest it.
 
 ## 8.2: Read the result
