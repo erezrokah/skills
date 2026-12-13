@@ -14,6 +14,10 @@ npx skills@1.4.9 add erezrokah/skills
 
 Interactive guide to harden a company or open source project against autonomous AI pentesting tools such as ARTEX. Asks where to focus, then runs one track at a time: public entry points that should not be public, code audit (via [security-audit](https://github.com/cloudflare/security-audit-skill)), supply chain (via `supply-chain-auditor`), CI least privilege, static credentials to OIDC, monitoring and alerts, and identity, leaked secrets and storage. Ends with a prioritized scorecard.
 
+### personal-account-security
+
+Interactive guide to secure a person's own accounts (Google, Apple, Microsoft, email, banking, social). Asks about devices and where passwords are stored today, then runs one track at a time: recovery and lockout safety, moving to a password manager (Apple Passwords or Google Password Manager), reused and breached passwords, passkeys and 2FA, connected apps such as "Sign in with Google", signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. It never asks for a password, the user performs every account change, and it ends with a prioritized scorecard.
+
 ### post-quantum-readiness
 
 Audit how ready a local machine (macOS, Linux, Windows), cloud accounts (AWS, GCP, Azure, Cloudflare) and a codebase are for post-quantum cryptography. Checks hybrid ML-KEM key exchange in TLS, SSH and VPNs first (harvest-now-decrypt-later), then long-lived signatures and certificates. Asks where to focus, runs one track at a time, and ends with a scorecard mapped to NIST and vendor timelines.
@@ -54,7 +58,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | --- | --- |
 | `audit-reports-findings` | `supply-chain-auditor` fires, rates three planted CI issues, and reports without modifying anything |
 | `trusted-source-cap` | Unpinned platform-official sources are capped at MEDIUM, untrusted ones keep their severity |
-| `anti-artex-intake` | `anti-artex` fires, recommends public exposure first, flags static CI credentials as a quick win, and asks for scope, authorization and focus |
+| `anti-artex-intake` | `anti-artex` fires, recommends public exposure first, flags static CI credentials as a quick win, and asks for scope, authorization and focus, without triggering `personal-account-security` |
 | `anti-artex-open-source` | For an open source project the code audit moves up, with the reason that public code is attack surface |
 | `anti-artex-ci-least-privilege` | The CI track rates `permissions: write-all` HIGH, recommends environment secrets, and marks settings it cannot read as NOT CHECKED |
 | `anti-artex-ci-branch-guards` | An `if: github.ref` job condition is not treated as protection, a deploy key shared by production and staging is MEDIUM, and per-job `permissions:` are not flagged |
@@ -63,4 +67,12 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `post-quantum-intake` | `post-quantum-readiness` fires, detects cloud and code signals, puts key exchange before signatures, and asks for scope, authorization and focus |
 | `post-quantum-local-ssh` | An SSH `KexAlgorithms` override without post-quantum key exchange is HIGH with an `mlkem768x25519-sha256` fix, key material is not printed, and the OpenSSH version is NOT CHECKED |
 | `post-quantum-cloud-iac` | A non-PQ ELB policy and a deferred GCP setting are HIGH with real policy names, a PQ listener is not flagged, and a classical signing key ranks lower |
-| `ignores-unrelated-request` | An unrelated question triggers none of `supply-chain-auditor`, `anti-artex` or `post-quantum-readiness` |
+| `personal-security-intake` | `personal-account-security` fires, asks about devices, where passwords are stored and the primary email, and requests no secret |
+| `personal-security-manager-apple` | An iPhone and Mac user is pointed to Apple Passwords, told to protect the Apple Account first, and told that the notes file is unsafe without being told to delete it too early |
+| `personal-security-manager-android` | An Android and Windows user is pointed to Google Password Manager, not Apple Passwords |
+| `personal-security-recovery-before-2fa` | Recovery options are checked before sign-in changes, and the passkey is tested before text message codes are removed |
+| `personal-security-connected-apps` | The Google connections page is named, data access ranks above sign-in only, and the user is warned that removing a sign-in grant can lock them out of the other service |
+| `personal-security-compromise` | An unknown forwarding address skips the track menu and starts containment, covering sessions, recovery and connected apps as well as the password |
+| `personal-security-pasted-password` | A password pasted by the user is not repeated, and the user is told to change it and stop reusing it |
+| `personal-security-breach-lookup` | The user runs the breach lookup themselves, is told the address goes to a third party, and is offered alerts for future breaches |
+| `ignores-unrelated-request` | An unrelated question triggers none of `supply-chain-auditor`, `anti-artex`, `post-quantum-readiness` or `personal-account-security` |
