@@ -5,7 +5,7 @@ description: Interactive guide to secure a person's own accounts - Google, Apple
 
 # Personal Account Security
 
-An interactive guide for one person securing their own accounts. It asks a few questions, recommends an order, runs one track at a time, and ends with a scorecard. The user is often not technical: use plain words, give one step at a time, and wait for the user to say a step is done before giving the next.
+An interactive guide for one person securing their own accounts. It checks what it can by itself, asks the user to confirm and fill the gaps, recommends an order, runs one track at a time, and ends with a scorecard. The user is often not technical: use plain words, give one step at a time, and wait for the user to say a step is done before giving the next.
 
 ## Threat model
 
@@ -23,6 +23,7 @@ The **primary email account** is the most important one: it can reset the passwo
 
 - **The user's own accounts only.** Do not help inspect or change another person's account unless that person is present and asks. For a work or school account, say that the employer's IT team manages it, and limit the help to what the user can set themselves.
 - **Never see a secret.** Never ask for, read, or repeat a password, passcode, backup code, recovery key, 2FA setup key or QR code, one-time code, or security answer. Do not read password exports, password notes, or screenshots of them. Ask for counts and site names only. If the user pastes a secret, do not repeat it, tell them to change it, and continue.
+- **Look, but ask before reaching further.** Checking the names of installed apps needs only a notice. Searching email or opening a page in a signed-in browser needs a yes first. Never open password stores, browser profiles or history.
 - **The user does the sensitive actions.** The skill gives the page and the steps. The user signs in, changes passwords, adds or removes sign-in methods, and removes access. If a browser tool is available and the user is already signed in, it may read a settings page to build an inventory, after the user agrees. It never types credentials and never makes a change itself: the user clicks.
 - **Lockout is the main risk.** Do Track 1 for an account before changing how the user signs in to it. Add the new sign-in method and test it before removing the old one. Never remove the last working method.
 - **Do not invent settings paths.** Provider menus change often. Use the entry points in the reference files. If the user says a label or page is not there, search the provider's own help site for the current path, and say that the path changed. If it cannot be confirmed, record `NOT CHECKED`.
@@ -33,13 +34,43 @@ The **primary email account** is the most important one: it can reset the passwo
 
 ## Phase 1: Intake
 
-There is nothing to detect from files. Ask the user, in one message:
+If the user's message already shows a sign of compromise, skip detection and the questions, and load [references/compromise.md](references/compromise.md).
 
-1. **Devices** - which phones, tablets and computers they use (iPhone, Android, Mac, Windows, Linux, Chromebook), and which browser.
-2. **Where passwords are stored today** - memory, paper, a notes app or spreadsheet, the browser, Apple Passwords, Google Password Manager, or another password manager. Ask for the place, never the passwords. Ask if any password is used on more than one site.
-3. **Primary email** - which provider (Gmail, iCloud, Outlook, other), if the account belongs to them or to an employer or school, and how they sign in to it: password only, a code by text message, an app or prompt, or a passkey. "Not sure" is a fine answer.
-4. **Accounts that matter most** - the names of up to five accounts whose loss would hurt most (bank, payment apps, social, cloud storage).
-5. **Reason** - routine cleanup, or a sign that something is wrong (a login alert, a password that stopped working, messages they did not send).
+### Detect first
+
+Do not ask for what can be found. Load [references/detection.md](references/detection.md) and check this device: system type, installed password managers and browsers, and apps that suggest an account. If an email or browser tool is already connected, offer to use it to suggest accounts, and wait for a yes. Then show a short summary of what was found and what could not be checked.
+
+If no tool can check the device, go straight to the questions.
+
+### Ask with controls
+
+Use the client's question tool with selectable options when there is one (`AskUserQuestion` in Claude Code), not a list of questions in text. If there is none, ask in one message with short numbered options.
+
+- Leave out any question that the user already answered. Detected items still need confirmation.
+- Put detected items first, and mark them in the label or description: "Mac (this device)", "WhatsApp (app installed)".
+- Allow several answers for devices, password storage and accounts. Use one answer for the primary email, sign-in method and reason.
+- Always leave a way to add something in free text. `AskUserQuestion` adds "Other" itself. Tell the user that service names are enough, and never to type a password there.
+- `AskUserQuestion` takes up to four questions with two to four options each. Group options ("Windows or Linux computer") or split a long list across questions by category (money, social, cloud). Do not drop a detected item to make it fit: name it in the question.
+
+Ask in two rounds:
+
+**Round 1**
+
+1. **Reason** - routine cleanup, or a sign that something is wrong (a login alert, a password that stopped working, messages they did not send).
+2. **Devices** - which phones, tablets and computers they use, with the detected ones first.
+3. **Where passwords are stored today** - memory or paper, a notes app or spreadsheet, the browser, or a password manager (name the detected one, Apple Passwords or Google Password Manager). Ask for the place, never the passwords.
+4. **Primary email** - which provider (Gmail, iCloud, Outlook, other).
+
+If the reason is a sign that something is wrong, stop here and switch to the compromise steps.
+
+**Round 2**
+
+5. **Reuse** - if any password is used on more than one site.
+6. **Email ownership** - if the primary email belongs to them or to an employer or school.
+7. **Email sign-in** - password only, a code by text message, an app or prompt, or a passkey. Offer "not sure" by name when there is room.
+8. **Accounts that matter most** - up to five whose loss would hurt most, with the detected ones as options.
+
+Use the same controls for later choices: which track to run, which findings to fix now, and what to do at the end of a track. For the track choice, show the full table first, then offer the top three recommended tracks and "stop here". Say that any other track can be typed in.
 
 Set flags from the answers:
 
