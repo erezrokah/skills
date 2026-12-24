@@ -35,7 +35,7 @@ For each extension ask:
 | Unused, with narrow access | **LOW** | Remove |
 | Known, in use, access fits the job | **PASS** | |
 
-The password manager's own extension, and a content blocker from a known maker, are expected and need broad access. Do not flag them for that.
+The password manager's own extension, and a content blocker from a known maker, are expected and need broad access. Do not flag them for that. If the Claude extension was added for this session, say that it also has broad access, and offer to remove it at the end if the user has no other use for it.
 
 Fewer is better. Each extension the user keeps is one more party trusted with their browsing.
 

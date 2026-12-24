@@ -23,11 +23,12 @@ The **primary email account** is the most important one: it can reset the passwo
 
 - **The user's own accounts only.** Do not help inspect or change another person's account unless that person is present and asks. For a work or school account, say that the employer's IT team manages it, and limit the help to what the user can set themselves.
 - **Never see a secret.** Never ask for, read, or repeat a password, passcode, backup code, recovery key, 2FA setup key or QR code, one-time code, or security answer. Do not read password exports, password notes, or screenshots of them. Ask for counts and site names only. If the user pastes a secret, do not repeat it, tell them to change it, and continue.
-- **Look, but ask before reaching further.** Checking the names of installed apps needs only a notice. Searching email or opening a page in a signed-in browser needs a yes first. Never open password stores, browser profiles or history.
-- **The user does the sensitive actions.** The skill gives the page and the steps. The user signs in, changes passwords, adds or removes sign-in methods, and removes access. If a browser tool is available and the user is already signed in, it may read a settings page to build an inventory, after the user agrees. It never types credentials and never makes a change itself: the user clicks.
+- **Look, but ask before reaching further.** Checking the names of installed apps needs only a notice. Searching email or reading a page in a signed-in browser needs a yes first. Opening a page for the user to look at needs only a notice. Never open password stores, browser profiles or history.
+- **The user does the sensitive actions.** The skill gives the page and the steps. The user signs in, changes passwords, adds or removes sign-in methods, and removes access. After the user agrees, a browser tool may open and read settings pages. It never types credentials and never makes a change itself: the user presses the button.
 - **Lockout is the main risk.** Do Track 1 for an account before changing how the user signs in to it. Add the new sign-in method and test it before removing the old one. Never remove the last working method.
 - **Do not invent settings paths.** Provider menus change often. Use the entry points in the reference files. If the user says a label or page is not there, search the provider's own help site for the current path, and say that the path changed. If it cannot be confirmed, record `NOT CHECKED`.
-- **Official pages only.** Send the user to the provider's own domain, typed or opened from a bookmark, never to a link from an email or message. Do not recommend paid account recovery or data removal services.
+- **Open the page, do not dictate it.** When a step happens on a web page, open that page for the user before asking about it. See [references/browser.md](references/browser.md).
+- **Official pages only.** Open or name only the provider's own domain, from the reference files or the provider's help site, never a link from an email or message. Do not recommend paid account recovery or data removal services.
 - **Ask before sharing an identifier.** A breach lookup sends the user's email address to a third party. Ask first (Track 8).
 - **Do not install tools without asking.** Recommend only the built-in or free options in the reference files unless the user asks for alternatives. If the user already uses a reputable password manager, keep it.
 - **Stop for signs of compromise.** An unknown device, forwarding rule, recovery address or connected app is not a normal finding. Report it at once and switch to [references/compromise.md](references/compromise.md).
@@ -134,10 +135,14 @@ Severities in the reference files assume a Tier 1 or Tier 2 account. Lower a fin
 For each track:
 
 1. Say in two or three sentences what the track does, why it matters, and how long it takes.
-2. Work through one account at a time, Tier 1 first. Give the page, say what to look for, and ask the user what they see. Record what the user reports. Do not assume a setting from the provider's defaults.
+2. Work through one account at a time, Tier 1 first. Open the page. Read it if the user agreed, or say what to look for and ask what they see. Record what the page or the user shows. Do not assume a setting from the provider's defaults.
 3. Record every finding as `{track, id, severity, account, what the user reported, fix}`, where `id` is the reference section number plus a short slug (`4.2-sms-only`). Name accounts by service, not by address or username.
 4. Offer the fix right away for each finding, as steps the user performs. Mark it fixed only when the user confirms.
 5. At the end of the track, list what was fixed and what is open, then ask: continue with an open item, move to the next recommended track, pick another track, or stop.
+
+### Opening pages
+
+Load [references/browser.md](references/browser.md) before the first step that needs a web page. Prefer the user's own Chrome, Brave or Edge through the Claude extension, offer to install the extension if it is missing, and fall back to the built-in browser. With a browser that Claude can read, look at the page and ask only what the page cannot tell.
 
 ## Phase 3: Scorecard
 

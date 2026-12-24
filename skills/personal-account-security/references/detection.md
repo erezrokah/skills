@@ -64,7 +64,7 @@ Only when an email tool or connector is already available. Do not suggest instal
 
 ## D.3 Connected browser (ask first)
 
-Only when a tool can already control a browser in which the user is signed in. Never read the history, cookies or saved passwords. After the user agrees, open the official home page of a service they are unsure about and see if it shows a signed-in state. Do not sign in, dismiss a security prompt, or change anything. Do not check bank or health sites this way.
+Only in the user's own browser through the Claude extension ([browser.md](browser.md), option 1). Never read the history, cookies or saved passwords. After the user agrees, open the official home page of a service they are unsure about and see if it shows a signed-in state. Do not sign in, dismiss a security prompt, or change anything. Do not check bank or health sites this way.
 
 Most services are easier to confirm by asking. Use this for a short list, not to discover new accounts.
 
