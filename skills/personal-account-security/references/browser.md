@@ -20,7 +20,7 @@ Never suggest an extension or browser on a work or school computer. Use option 4
 
 ## Permission
 
-- Options 1 and 3 let Claude read the page. Ask once for each provider ("May I open and read your Google Account security pages?"). A yes covers that provider's settings pages only, not mail, files or other sites.
+- Options 1 and 3 let Claude read the page. Ask once, before the audit, as a multi-select question that names the providers ("Which of these may I open and read: Google Account security pages, Gmail settings, GitHub settings?"). A yes covers those settings pages only, not messages, files or other sites.
 - Options 4 and 5 need only a notice: say which page is opening.
 
 ## What Claude does and does not do

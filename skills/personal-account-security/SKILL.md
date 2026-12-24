@@ -1,11 +1,11 @@
 ---
 name: personal-account-security
-description: Interactive guide to secure a person's own accounts - Google, Apple, Microsoft, email, banking, social. Walks through recovery options, moving to a password manager (Apple Passwords or Google Password Manager), fixing reused and breached passwords, passkeys and 2FA, removing unused "Sign in with Google" and other connected apps, signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. Use when the user asks to secure their personal accounts, set up a password manager, stop reusing passwords, turn on passkeys or 2FA, check if their data was leaked, or clean up apps connected to their account. Activate for partial matches like "which apps can read my Gmail?", "is SMS 2FA safe?", "I use the same password everywhere", "was my email leaked?", or "I think my account was hacked". Not for securing a company, organization or codebase.
+description: Audit and secure a person's own accounts - Google, Apple, Microsoft, email, banking, social. Checks everything first, ranks the findings, then fixes them with the user. Covers recovery options, moving to a password manager (Apple Passwords or Google Password Manager), fixing reused and breached passwords, passkeys and 2FA, removing unused "Sign in with Google" and other connected apps, signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. Use when the user asks to secure their personal accounts, set up a password manager, stop reusing passwords, turn on passkeys or 2FA, check if their data was leaked, or clean up apps connected to their account. Activate for partial matches like "which apps can read my Gmail?", "is SMS 2FA safe?", "I use the same password everywhere", "was my email leaked?", or "I think my account was hacked". Not for securing a company, organization or codebase.
 ---
 
 # Personal Account Security
 
-An interactive guide for one person securing their own accounts. It checks what it can by itself, asks the user to confirm and fill the gaps, recommends an order, runs one track at a time, and ends with a scorecard. The user is often not technical: use plain words, give one step at a time, and wait for the user to say a step is done before giving the next.
+An interactive audit for one person securing their own accounts, in this order: detect what can be found, audit everything without changing it, rank all findings in one list, fix them together from the top, and finish with a scorecard. The user is often not technical: use plain words, and while fixing give one step at a time and wait until it is done.
 
 ## Threat model
 
@@ -33,7 +33,7 @@ The **primary email account** is the most important one: it can reset the passwo
 - **Do not install tools without asking.** Recommend only the built-in or free options in the reference files unless the user asks for alternatives. If the user already uses a reputable password manager, keep it.
 - **Stop for signs of compromise.** An unknown device, forwarding rule, recovery address or connected app is not a normal finding. Report it at once and switch to [references/compromise.md](references/compromise.md).
 
-## Phase 1: Intake
+## Phase 1: Detect and scope
 
 If the user's message already shows a sign of compromise, skip detection and the questions, and load [references/compromise.md](references/compromise.md).
 
@@ -71,7 +71,7 @@ If the reason is a sign that something is wrong, stop here and switch to the com
 7. **Email sign-in** - password only, a code by text message, an app or prompt, or a passkey. Offer "not sure" by name when there is room.
 8. **Accounts that matter most** - up to five whose loss would hurt most, with the detected ones as options.
 
-Use the same controls for later choices: which track to run, which findings to fix now, and what to do at the end of a track. For the track choice, show the full table first, then offer the top three recommended tracks and "stop here". Say that any other track can be typed in.
+Use the same controls for later choices: which providers to read, the questions in the audit, and which findings to fix.
 
 Set flags from the answers:
 
@@ -87,24 +87,21 @@ Set flags from the answers:
 | The primary email, or any account they name, sends sign-in codes by text message | `sms-codes` |
 | Any sign that something is wrong | `compromise-suspected` |
 
-### Recommended order
+What the flags change:
 
-Default: **1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11**. Tracks 1 to 6 are the core. Tracks 7 to 11 are shorter.
+- `compromise-suspected` → no audit yet. Load [references/compromise.md](references/compromise.md), and start the audit when the account is contained.
+- `has-manager` → keep that manager. Check only that its own account is protected.
+- `no-manager` and `reuse` → say in the ranked list that Tracks 2 and 3 together remove the most common cause of takeover, and that they take the longest.
+- `sms-codes` → always include Track 7 in the audit.
+- `managed-email` → say which settings the employer controls, and ask which personal email account receives password resets for their personal accounts. Treat that one as the primary email.
 
-Adjust the recommendation:
+If the user asked about one topic only, audit that topic, rank and fix it, then offer the full audit.
 
-- `compromise-suspected` → do not show the menu first. Load [references/compromise.md](references/compromise.md), and return to the menu when the account is contained.
-- `has-manager` → reduce Track 2 to confirming that the manager account itself is protected, and recommend Track 3 right after Track 1.
-- `no-manager` and `reuse` → say that Tracks 2 and 3 together remove the most common cause of takeover, and that they take the longest. Suggest doing Track 3 in short sessions.
-- `sms-codes` → move Track 7 right after Track 4.
-- `managed-email` → say which tracks the employer controls (2FA policy, connected apps), and ask which personal email account receives password resets for their personal accounts. Treat that one as the primary email.
-- Limited time → Track 1 and Track 4 on the primary email account alone is the best 20 minutes.
+## Phase 2: Audit, read-only
 
-Present the menu as a short table (track, one-line description, recommended position, rough time). Let the user pick. Do not force the order, but when the user picks a track that changes sign-in methods (2, 3, 4, 9) before Track 1, run the Track 1 checks for the affected account first and say why.
+Load [references/audit.md](references/audit.md) and make one pass over all accounts and devices in scope. Tell the user first: "I will check everything before we change anything, then show you one list, most important first." Nothing is changed in this phase, with one exception: a sign that someone else has access goes to [references/compromise.md](references/compromise.md) at once.
 
-## Phase 2: Run a track
-
-Load only the reference file for the chosen track:
+The checks, severities and fixes for each track are in its reference file. Load a file only when the audit or a fix reaches it:
 
 | # | Track | Reference |
 | --- | --- | --- |
@@ -132,26 +129,46 @@ Severity scale: **CRITICAL** (someone else may have access now, or can get it wi
 
 Severities in the reference files assume a Tier 1 or Tier 2 account. Lower a finding one level for a Tier 3 account, unless it shares a password with a higher tier.
 
-For each track:
-
-1. Say in two or three sentences what the track does, why it matters, and how long it takes.
-2. Work through one account at a time, Tier 1 first. Open the page. Read it if the user agreed, or say what to look for and ask what they see. Record what the page or the user shows. Do not assume a setting from the provider's defaults.
-3. Record every finding as `{track, id, severity, account, what the user reported, fix}`, where `id` is the reference section number plus a short slug (`4.2-sms-only`). Name accounts by service, not by address or username.
-4. Offer the fix right away for each finding, as steps the user performs. Mark it fixed only when the user confirms.
-5. At the end of the track, list what was fixed and what is open, then ask: continue with an open item, move to the next recommended track, pick another track, or stop.
+Record every finding as `{track, id, severity, account, evidence, fix}`, where `id` is the reference section number plus a short slug (`4.2-sms-only`), and `evidence` is what a page, a command or the user showed. Name accounts by service, not by address or username.
 
 ### Opening pages
 
 Load [references/browser.md](references/browser.md) before the first step that needs a web page. Prefer the user's own Chrome, Brave or Edge through the Claude extension, offer to install the extension if it is missing, and fall back to the built-in browser. With a browser that Claude can read, look at the page and ask only what the page cannot tell.
 
-## Phase 3: Scorecard
+## Phase 3: Rank
 
-When the user stops, or all chosen tracks are done, produce:
+Put all findings from all tracks in **one** list. Do not group it by track. Order by:
 
-- Header: date, tracks run, tracks skipped, accounts covered by service name.
-- Summary table: track × counts of fixed, open by severity, and `NOT CHECKED`.
-- **Do next** - up to five open findings ordered by severity, then account tier, then effort.
-- Per-track findings with the fix for each open one.
+1. **Severity**, CRITICAL first.
+2. **Account tier**, Tier 1 first.
+3. **Reach** - a problem that opens other accounts (a recovery address, a reused password, access to mail) before one that affects only itself.
+4. **Effort** - of two equal findings, the quicker fix first.
+
+Then check the order for **prerequisites**. A fix that changes how the user signs in needs working recovery for that account first (Track 1), and replacing many passwords needs a manager first (Track 2). Move the prerequisite up, and say why it is there.
+
+Merge findings that one action fixes. Show the list as a table: position, severity, account, what is wrong in plain words, what could happen, and the size of the fix (quick, medium, long). Below it, give the coverage: what was checked and fine, and what was not checked. If there are more than ten findings, show the top ten and say how many remain.
+
+Then ask, with selectable options: start from the top (recommended), do only the quick ones now, choose the items, or stop with the list.
+
+## Phase 4: Fix together
+
+Take one finding at a time, in the ranked order. Load the fix steps from its track file.
+
+1. Say what is about to change and why, in one or two sentences.
+2. Open the page and guide the user through it, one step at a time. The user presses every button that changes something.
+3. **Confirm the result.** Look at the page again if Claude may read it, or ask the user what it shows now. Mark the finding **fixed** only then. For a new sign-in method, fixed means that the user signed in with it.
+4. Say what is next in one line ("2 of 7 done, next: ...") and go on. The user can skip, defer or stop at any point. Record an item the user decides against as **accepted**, not open.
+
+If the user picks an item that changes sign-in methods while recovery for that account is not in order, do the recovery fix first and say why. If a fix uncovers a new problem, add it to the list at its rank, and tell the user if it goes to the top. For a long fix, such as replacing many passwords, do the Tier 1 and Tier 2 part and leave the rest as an open item with a pace.
+
+## Phase 5: Scorecard
+
+When the user stops, or the list is done, produce:
+
+- Header: date, and the accounts and devices covered, by service name.
+- Summary: counts of fixed, accepted, and open by severity.
+- **Do next** - the top five open findings, in the ranked order.
+- All findings in the ranked order, with status, and the fix for each open one.
 - **Not checked** - what was not verified and how to check it.
 - A reminder to repeat Tracks 5 and 6 every six months, and after any breach notice.
 
@@ -159,7 +176,7 @@ The scorecard holds no secrets, but it is a map of weak points. Show it in the c
 
 ## Important Notes
 
-- A finding that suggests someone else has access is reported at once, before finishing the track.
+- A finding that suggests someone else has access is reported at once, before finishing the audit.
 - If the user is locked out, use the provider's official recovery flow only. Never suggest a workaround, and never suggest a person or service that offers to recover accounts.
 - No one from a provider, bank or carrier calls to ask for a code or a password. If the user mentions such a call or message, say that it is a scam and that they should not share the code.
 - Do not recommend changing passwords on a schedule. A password is changed when it is reused, weak, or exposed.

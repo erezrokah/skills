@@ -1,6 +1,6 @@
 # When Something Is Already Wrong
 
-Use this instead of the track menu when the user reports a sign of compromise, or when a track finds one: an unknown device, forwarding rule, recovery address, passkey or connected app, a password that stopped working, messages the user did not send, or a phone that lost service without reason.
+Use this instead of the audit when the user reports a sign of compromise, or when the audit finds one: an unknown device, forwarding rule, recovery address, passkey or connected app, a password that stopped working, messages the user did not send, or a phone that lost service without reason.
 
 Stay calm and concrete. Give one step at a time. The order matters: each step closes a way back in before the next.
 
@@ -68,7 +68,7 @@ Ask what happened shortly before: a sign-in page opened from a message, a call f
 - Identity documents exposed, or money lost: the user's national fraud or identity theft reporting service, and the police where the bank asks for a report.
 - Work accounts or work data involved: the employer's IT or security team, today.
 
-Then return to the track menu. Record what was found here as findings of the matching tracks, marked fixed or open.
+Then start or resume the audit. Record what was found here as findings of the matching tracks, marked fixed or open, and rank them with the rest.
 
 ## Limits
 

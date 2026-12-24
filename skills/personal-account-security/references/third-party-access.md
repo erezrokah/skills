@@ -29,7 +29,7 @@ If a browser tool is available and the user agrees, the skill may read the list 
 
 ## 5.3: Review each entry
 
-Go through the list in batches of about ten. For each entry ask:
+During the audit, only sort the entries. The removals come in the fix phase. If Claude can read the page, take the names and access from it, and ask only about entries whose use is unclear, in batches. For each entry the questions are:
 
 1. Do you recognize it?
 2. Have you used it in the last year?

@@ -1,8 +1,6 @@
 # Track 1: Recovery and Lockout Safety
 
-Recovery settings decide two things: if the user can get back in after losing a phone, and if an attacker can get in without the password. Check them before any other track changes how the user signs in.
-
-Run this for each Tier 1 account, then for Tier 2 accounts the user chooses.
+Recovery settings decide two things: if the user can get back in after losing a phone, and if an attacker can get in without the password. Check them for each Tier 1 account, then for the Tier 2 accounts in scope, and fix them before any other fix changes how the user signs in.
 
 ## 1.1: Recovery email and phone
 
@@ -23,7 +21,7 @@ Ask the user to open the account's security page and read out which recovery met
 | Only one recovery method | **MEDIUM** |
 | The recovery email is itself protected by a weak or reused password, or has no 2FA | **HIGH** - add that account to Tier 1 and secure it too |
 
-A phone number is a weak recovery method (Track 7), but a recovery phone the user controls is better than none. Do not remove it in this track.
+A phone number is a weak recovery method (Track 7), but a recovery phone the user controls is better than none. Do not remove it as part of a recovery fix.
 
 ## 1.2: Backup codes
 
@@ -63,6 +61,6 @@ For either provider, the contact should be someone the user knows well and can r
 
 Where a site still uses security questions, real answers can be found or guessed. Fix: make up a random answer and save it in the password manager entry for that site. A real answer to a question on a Tier 1 or Tier 2 account: **MEDIUM**.
 
-## Before leaving this track
+## Before this is fixed
 
-For each Tier 1 account, the user should be able to say yes to: "If I lost my phone today, I know how I would get back into this account." If not, the track is not done for that account.
+For each Tier 1 account, the user should be able to say yes to: "If I lost my phone today, I know how I would get back into this account." If not, recovery is not fixed for that account.
