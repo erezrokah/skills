@@ -16,7 +16,7 @@ Interactive guide to harden a company or open source project against autonomous 
 
 ### personal-account-security
 
-Audit and secure a person's own accounts (Google, Apple, Microsoft, email, banking, social). Detects the device, password managers and likely accounts, checks everything read-only in the user's browser, ranks all findings in one list, then fixes them with the user from the top. Covers recovery and lockout safety, moving to a password manager (Apple Passwords or Google Password Manager), reused and breached passwords, passkeys and 2FA, connected apps such as "Sign in with Google", signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. It never asks for a password, the user performs every account change, and it ends with a prioritized scorecard.
+Audit and secure a person's own accounts (Google, Apple, Microsoft, email, banking, social). Detects the device, password managers and likely accounts, checks everything read-only through tools that are already connected and the user's browser, ranks all findings in one list, then fixes them with the user from the top. Covers recovery and lockout safety, moving to a password manager (Apple Passwords or Google Password Manager), reused and breached passwords, passkeys and 2FA, connected apps such as "Sign in with Google", signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. It never asks for a password, the user performs every account change, and it ends with a prioritized scorecard.
 
 ### post-quantum-readiness
 
@@ -72,6 +72,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `personal-security-browser` | Without a connected browser, the user is offered the Claude extension with what it can see, gets an alternative, and still makes every change themselves |
 | `personal-security-audit-first` | The full request leads to a read-only check of all accounts before any fix, with one ranked list promised at the end |
 | `personal-security-ranked-fixes` | Findings from several areas are ranked in one list by severity and reach, a recovery fix comes before the sign-in change that needs it, and fixing starts at the top |
+| `personal-security-connectors` | Connected mail, Drive and `gh` are used for what they can show, with consent, and Google sign-in, device and forwarding settings are left to the browser |
 | `personal-security-manager-apple` | An iPhone and Mac user is pointed to Apple Passwords, told to protect the Apple Account first, and told that the notes file is unsafe without being told to delete it too early |
 | `personal-security-manager-android` | An Android and Windows user is pointed to Google Password Manager, not Apple Passwords |
 | `personal-security-recovery-before-2fa` | Recovery options are checked before sign-in changes, and the passkey is tested before text message codes are removed |

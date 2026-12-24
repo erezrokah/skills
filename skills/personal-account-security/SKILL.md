@@ -131,7 +131,9 @@ Severities in the reference files assume a Tier 1 or Tier 2 account. Lower a fin
 
 Record every finding as `{track, id, severity, account, evidence, fix}`, where `id` is the reference section number plus a short slug (`4.2-sms-only`), and `evidence` is what a page, a command or the user showed. Name accounts by service, not by address or username.
 
-### Opening pages
+### Connected tools first, then the browser
+
+If an email, file storage or GitHub tool is already connected, load [references/connectors.md](references/connectors.md) and use it for what it can show, after the user agrees. Most security settings are visible only on the provider's pages.
 
 Load [references/browser.md](references/browser.md) before the first step that needs a web page. Prefer the user's own Chrome, Brave or Edge through the Claude extension, offer to install the extension if it is missing, and fall back to the built-in browser. With a browser that Claude can read, look at the page and ask only what the page cannot tell.
 

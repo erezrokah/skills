@@ -59,7 +59,7 @@ Ask about each, briefly:
 - **Recovery email and phone** - covered in Track 1, section 1.1. Look again if anything above was found.
 - **Passkeys and security keys list** - every entry should be a device or manager the user knows. Unknown entry: **CRITICAL**.
 - **Family or household groups** (Apple Family Sharing, Google family group) - unknown member: **CRITICAL**. A former partner still in the group: **HIGH**.
-- **Shared calendars, shared albums, shared location, files shared by link** - still shared with people who should no longer see them: **MEDIUM**, **HIGH** where location is shared with someone the user does not want to have it. If the user describes a person who may react badly to being removed, do not push the change: say that removing access may be noticed, and that a domestic violence helpline can help plan it safely.
+- **Shared calendars, shared albums, shared location, files shared by link** - still shared with people who should no longer see them: **MEDIUM**, **HIGH** where location is shared with someone the user does not want to have it. A connected file storage tool can list the files open by link: [connectors.md](connectors.md), section C.2. If the user describes a person who may react badly to being removed, do not push the change: say that removing access may be noticed, and that a domestic violence helpline can help plan it safely.
 - **Linked accounts** - a second account that can sign in as this one or receives its mail.
 
 ## 6.4: Alerts

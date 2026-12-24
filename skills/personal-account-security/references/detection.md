@@ -53,7 +53,7 @@ Keep only what helps the intake:
 
 ## D.2 Connected email (ask first)
 
-Only when an email tool or connector is already available. Do not suggest installing one for this. Ask before the first search, and say what it involves: searches for messages from well-known services, results that may show senders, subjects and previews to the assistant, and only service names kept.
+Only when an email tool or connector is already available, and by the rules in [connectors.md](connectors.md). Do not suggest installing one for this. Ask before the first search, and say what it involves: searches for messages from well-known services, results that may show senders, subjects and previews to the assistant, and only service names kept.
 
 - Confirm that the mailbox is the user's personal one. Do not search a work or school mailbox.
 - Search by sender, one group at a time, limited to the last two years: for example `from:(accounts.google.com OR facebookmail.com OR instagram.com OR paypal.com) newer_than:2y`. Groups: platforms (Apple, Google, Microsoft), money, social and messaging, cloud storage, shopping, mobile carrier.
