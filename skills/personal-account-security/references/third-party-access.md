@@ -29,7 +29,9 @@ If a browser tool is available and the user agrees, the skill may read the list 
 
 ## 5.3: Review each entry
 
-During the audit, only sort the entries. The removals come in the fix phase. If Claude can read the page, take the names and access from it, and ask only about entries whose use is unclear, in batches. For each entry the questions are:
+During the audit, only sort the entries. The removals come in the fix phase. If Claude can read the page, take the names and access from it, and ask only about entries whose use is unclear. Ask about several entries at a time, but give each entry its own option, with the name as the page shows it and what it can access. Never join two entries in one option: the user may still need one of them. Say that entries left unselected stay connected. For more than 16 entries, use one numbered list and ask for the numbers. An answer that covers two entries at once is not a decision on either: ask again for each one before listing it for removal.
+
+For each entry the questions are:
 
 1. Do you recognize it?
 2. Have you used it in the last year?

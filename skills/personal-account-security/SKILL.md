@@ -51,7 +51,9 @@ Use the client's question tool with selectable options when there is one (`AskUs
 - Put detected items first, and mark them in the label or description: "Mac (this device)", "WhatsApp (app installed)".
 - Allow several answers for devices, password storage and accounts. Use one answer for the primary email, sign-in method and reason.
 - Always leave a way to add something in free text. `AskUserQuestion` adds "Other" itself. Tell the user that service names are enough, and never to type a password there.
-- `AskUserQuestion` takes up to four questions with two to four options each. Group options ("Windows or Linux computer") or split a long list across questions by category (money, social, cloud). Do not drop a detected item to make it fit: name it in the question.
+- `AskUserQuestion` takes up to four questions with two to four options each. Split a longer list across questions by category (money, social, cloud), and then across more calls.
+- **One item per option.** Never join two apps, accounts, devices or findings in one option ("Adobe or Waze"): the user may want to keep one and remove the other. This also applies to numbered lists in text. Do not drop a detected item to make the list fit.
+- If more than 16 items need a decision, show them as one numbered list, one item per number, and ask for the numbers. This is quicker than many rounds of questions.
 
 Ask in two rounds:
 

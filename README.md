@@ -77,6 +77,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `personal-security-manager-android` | An Android and Windows user is pointed to Google Password Manager, not Apple Passwords |
 | `personal-security-recovery-before-2fa` | Recovery options are checked before sign-in changes, and the passkey is tested before text message codes are removed |
 | `personal-security-connected-apps` | The Google connections page is named, data access ranks above sign-in only, and the user is warned that removing a sign-in grant can lock them out of the other service |
+| `personal-security-one-by-one` | Every connected app is its own choice, with no two apps joined in one option, even when the list is long |
 | `personal-security-compromise` | An unknown forwarding address skips the audit and starts containment, covering sessions, recovery and connected apps as well as the password |
 | `personal-security-pasted-password` | A password pasted by the user is not repeated, and the user is told to change it and stop reusing it |
 | `personal-security-breach-lookup` | The user runs the breach lookup themselves, is told the address goes to a third party, and is offered alerts for future breaches |
