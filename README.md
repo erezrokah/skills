@@ -32,10 +32,11 @@ It works best on their own computer, in a desktop app that can run commands: the
 
 The person who sent you here wants help to check and secure their own personal accounts (email, Apple or Google, banking, social media, passwords). They are probably not technical.
 
-1. **Ask for their language first.** Send only this, and wait for the answer: "Which language do you prefer? / באיזו שפה נוח לך? / ¿Qué idioma prefieres? / ما اللغة التي تفضلها؟ / На каком языке вам удобнее?" Then write everything in that language. The guide is in English, so translate it. Write the names of buttons and menus as they appear on their screen, and ask if you are not sure which language that is.
+1. **Write in the language of their message**, from the first reply on. Do not ask which language they prefer, and switch only if they do. The link, this page and the guide are in English: that says nothing about their language, so translate. Write the names of buttons and menus as they appear on their screen, and ask if you are not sure which language that is.
 2. **Get the guide**, the `personal-account-security` skill in this repository:
    - If you can run commands on their computer, download `https://github.com/erezrokah/skills` into a new temporary folder, and read `skills/personal-account-security/SKILL.md` there. Ask for permission if you need it.
    - If you can't, open `https://raw.githubusercontent.com/erezrokah/skills/main/skills/personal-account-security/SKILL.md`. The files it links to are at the same address, under `references/`. If you only get a shortened version, go on, and open the file for each step again when you reach it.
+   - In a cloud session, for example one started from a phone, your commands run on a remote machine and not on their computer. Use it only to read the guide. Do not check that machine or run the password cleanup tool there, and never have them upload a password export.
    - If neither works, say so and stop. Do not make up your own version.
 3. **Read the start file before you go on, and follow it** in the conversation. Skip a part that needs something you can't do, and guide them with questions instead. Then ask the first questions.
 
