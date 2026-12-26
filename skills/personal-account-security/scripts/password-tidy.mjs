@@ -212,6 +212,15 @@ const parseUrl = (url) => {
   }
 }
 
+const EXTENSIONS = {
+  nngceckbapebfimnlniiiahkandclblb: 'Bitwarden',
+  aeblfdkhhhdcdjpifhhbdiojplfjncoa: '1Password',
+  hdokiejnpimakedhajhdlcegeplioahd: 'LastPass',
+  nkbihfbeogaeaoehlefnkodbefgpgknn: 'MetaMask',
+  bfnaelmomeimhlpmgjnjophhpkkoljpa: 'Phantom',
+}
+const isExtension = (e) => scheme(e.url) === 'chrome-extension' && /^[a-p]{32}$/.test(e.host)
+
 export function makeEntry(fields) {
   const e = { title: '', url: '', username: '', password: '', notes: '', otp: '', used: '', ...fields }
   const host = (parseUrl(e.url)?.hostname ?? '').replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase()
@@ -219,7 +228,9 @@ export function makeEntry(fields) {
   e.isWeb = ['http', 'https', ''].includes(scheme(e.url))
   const name = e.username.trim()
   e.user = name.includes('@') ? name.toLowerCase() : name
-  e.label = `${safe(e.host) || '(no site)'}  ${safe(e.username) || '(no username)'}`
+  // An extension is saved under 32 letters that nobody recognizes.
+  e.site = isExtension(e) ? `${EXTENSIONS[e.host] ?? `Browser extension ${e.host.slice(0, 4)}...`}${EXTENSIONS[e.host] ? ' (browser extension)' : ''}` : safe(e.host)
+  e.label = `${e.site || '(no site)'}  ${safe(e.username) || '(no username)'}`
   return e
 }
 
@@ -311,7 +322,7 @@ const chosenCandidate = (g, decision) => g.candidates.find((c) => c.some((e) => 
 // Decisions: { use: ref, flag?: 'close' | 'unsure' }, 'drop' or 'reset'.
 export function makePlan(groups, state) {
   const target = TARGETS[state.to]
-  const plan = { import: [], delete: [], update: [], reset: [], check: [], undecided: [], hand: [], codes: [], close: [], unsure: [] }
+  const plan = { import: [], delete: [], differs: [], update: [], reset: [], check: [], undecided: [], hand: [], codes: [], close: [], unsure: [] }
   const dead = new Set(state.dead)
   const add = (e) => {
     if (byHand(e, target)) {
@@ -352,7 +363,9 @@ export function makePlan(groups, state) {
     }
     for (const e of g.entries) {
       if (e === keep) continue
-      if (losesData(e, keep)) plan.check.push(e)
+      // It can be another account: Apple Passwords can keep several websites in one entry.
+      if (e.source === state.to && e.password !== keep.password) plan.differs.push(e)
+      else if (losesData(e, keep)) plan.check.push(e)
       else if (e.source === state.to) plan.delete.push(e)
     }
   }
@@ -375,17 +388,19 @@ const arrived = (e, now, target) =>
     (n.host === e.host || (byHand(e, target) && words(e.host).some((w) => words(`${n.host} ${n.title}`).includes(w)))))
 
 // What is left to do by hand. Nothing is deleted before `verify` passed.
+const KEEP = 'Do not delete an entry that lists more than one website ("and 2 more"), is in a shared group, or shows a passkey: deleting it can remove a login that you or your family use.'
 const STEPS = {
   update: (to) => `In ${to}, change the saved password to the one that works.`,
   reset: () => 'No saved password works. Use "Forgot password" on the site, and save the new one.',
   hand: (to) => `Add this login to ${to} by hand. The import cannot do it. Keep this name in the title.`,
   codes: (to) => `Set up the verification code again. ${to} does not import it.`,
-  check: () => 'Two copies differ in their notes or verification code. Look at both, and keep what you need.',
-  close: () => 'Close this account on the site if you no longer use it. Then delete the login.',
+  check: (to, g) => `This login is saved more than once (${[...new Set(g.entries.map((e) => publicSource(e.source)))].join(', ')}), and one copy has a note or a verification code that another one does not have. Open the copies and compare the notes and the code. Add what is missing to the one in ${to}. Do not delete anything yet.`,
+  close: () => `Close this account on the site if you no longer use it. Then you can delete the login. ${KEEP}`,
   unsure: () => "Find out what this is: search your email for the site's name. The login is kept.",
-  delete: (to) => `Delete the extra copy in ${to}. Keep any entry that shows a passkey.`,
+  differs: (to) => `${to} has another entry for this site with the same username and a different password. It can be a different account. Open it and look at its websites. ${KEEP}`,
+  delete: (to, g, dropped) => dropped ? `You chose not to keep this login. Before you delete it in ${to}, open it and look at its websites. ${KEEP}` : `Optional: ${to} has an extra copy. It does no harm, so you can leave it. If you want to delete it, open it and look at its websites first. ${KEEP}`,
 }
-const AFTER_VERIFY = ['close', 'unsure', 'delete']
+const AFTER_VERIFY = ['close', 'unsure', 'differs', 'delete']
 
 export function stepsOf(groups, state) {
   const plan = makePlan(groups, state)
@@ -397,7 +412,7 @@ export function stepsOf(groups, state) {
       found.set(g, (found.get(g) ?? 0) + 1)
     }
     return [...found].map(([g, copies]) => ({
-      id: `${kind}-${g.number}`, kind, g, copies, text: STEPS[kind](TARGETS[state.to].name), waits: AFTER_VERIFY.includes(kind) && !state.verified,
+      id: `${kind}-${g.number}`, kind, g, copies, text: STEPS[kind](TARGETS[state.to].name, g, state.decisions[g.key] === 'drop'), waits: AFTER_VERIFY.includes(kind) && !state.verified,
     }))
   })
 }
@@ -596,6 +611,7 @@ function siteName(g, own) {
   const shown = (e) =>
     ((/^https?$/.test(scheme(e.url)) && checkable(e)) || (scheme(e.url) === 'android' && e.host.includes('.'))) &&
     /^[a-z0-9._-]+$/.test(e.host) && !own.some((name) => `.${e.host}.`.includes(`.${name}.`))
+  if (g.entries.some(isExtension)) return g.entries[0].site
   return g.entries.some(shown) ? g.host : null
 }
 
@@ -725,6 +741,9 @@ function lostLogins(ws, groups, state) {
   return expected(groups, state).filter((e) => !arrived(e, now, TARGETS[state.to]))
 }
 
+const checkLimit = (limit) => {
+  if (!/^[1-9]\d?$/.test(limit)) throw new Problem('Use --limit with a number from 1 to 99.')
+}
 const needsYes = (showSites) => {
   if (!showSites) throw new Problem('This shows site names. Ask the user first, then add --show-sites. If they say no, use `page`.')
 }
@@ -803,11 +822,13 @@ export function pageHtml(ws, { all, message = '', nonce = '' } = {}) {
   const related = families(groups)
   const form = (label, fields, { main, extra = '' } = {}) =>
     `<form method="post" action="do${all ? '?all=1' : ''}">${Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${k}" value="${escape(v)}">`).join('')}${extra}<button${main ? ' class="main"' : ''}>${escape(label)}</button></form>`
+  const removal = (g, title) =>
+    `<details><summary>${title}</summary>${form('Remove this login', { action: 'decide', number: g.number, answer: 'drop' }, { extra: '<p><label><input type="checkbox" name="yes" value="1" required> I am sure. This login will not be kept.</label></p>' })}</details>`
   const card = (g) => {
     const conflict = g.candidates.length > 1
     const decide = (label, said, password, options) => form(label, { action: 'decide', number: g.number, answer: said, ...(password && { password }) }, options)
     const others = related.get(brandOf(g.entries[0])).filter((o) => o.host !== g.host).slice(0, 4)
-    return `<section><h2>${escape(g.entries[0].host || '(no site)')}</h2><p>${escape(g.entries[0].username || '(no username)')} <span class="soft">- ${escape(groupOf(g.host, state.marks))}</span></p>
+    return `<section><h2>${escape(g.entries[0].site || '(no site)')}</h2><p>${escape(g.entries[0].username || '(no username)')} <span class="soft">- ${escape(groupOf(g.host, state.marks))}</span></p>
 ${state.dead.includes(g.host) ? "<p>This site does not open: its address was not found.</p>" : ''}${others.length ? `<p class="soft">Similar, maybe the same account: ${others.map((o) => escape(o.entries[0].label)).join('; ')}</p>` : ''}
 ${conflict ? `<p>Different passwords are saved. Open the site, copy one, and try it. Stop after a failed try or two, so you don't get locked out.</p>` : ''}
 <div class="row">${g.entries.some(siteUrl) ? form('Open the site', { action: 'open', number: g.number }) : ''}</div>
@@ -816,7 +837,7 @@ ${canCopy ? form('Copy', { action: 'copy', number: g.number, password: i + 1 }) 
 <div class="row">${conflict ? decide('No password works', 'reset') : decide("I don't use this", 'close', 1) + decide("I don't recognize it", 'unsure', 1)}${decide('Decide later', 'later')}</div>
 ${conflict ? `<details><summary>I don't use it, or don't recognize it</summary><p>Choose the password to keep for now. If it is the wrong one, the site's "Forgot password" link helps.</p>
 ${g.candidates.map((c, i) => `<div class="row"><span>Keep password ${i + 1}:</span>${decide("I don't use this", 'close', i + 1)}${decide("I don't recognize it", 'unsure', i + 1)}</div>`).join('')}</details>` : ''}
-<details><summary>The account is already closed, or the site is gone</summary>${decide('Remove this login', 'drop', '', { extra: '<p><label><input type="checkbox" name="yes" value="1" required> I am sure. This login will not be kept.</label></p>' })}</details></section>`
+${removal(g, "The account is already closed, or I don't want to keep this login")}</section>`
   }
   const steps = openSteps(groups, state)
   const ready = steps.filter((s) => !s.waits)
@@ -831,8 +852,8 @@ ${g.candidates.map((c, i) => `<div class="row"><span>Keep password ${i + 1}:</sp
       ? `<p>${now.length} logins to look at, the most important first. Every answer is saved. If you don't recognize a login, say so: it is kept.</p>${now.slice(0, 5).map(card).join('')}`
       : `<section class="note"><h2>${all ? 'Every login has an answer.' : 'All needed decisions are made.'}</h2><p>If there are steps below, do them now. Then go back to Claude and say "done".</p>${all ? '' : '<p><a href="?all=1">Look at every login (optional)</a></p>'}</section>`,
     lost.length && `<section class="note"><h2>Not found in ${escape(target.name)} yet</h2><ul>${lost.map((e) => `<li>${escape(e.label)} (from ${escape(e.source)})</li>`).join('')}</ul></section>`,
-    !now.length && ready.length && `<h1>Steps for you</h1>${ready.slice(0, 10).map((s) => `<section><h2>${escape(s.g.entries[0].host || '(no site)')}</h2><p>${escape(s.g.entries[0].username)}</p><p>${escape(s.text)}${s.copies > 1 ? ` (${s.copies} copies)` : ''}</p><div class="row">
-${s.g.entries.some(siteUrl) ? form('Open the site', { action: 'open', number: s.g.number }) : ''}${canCopy && ['update', 'hand'].includes(s.kind) ? form('Copy the password', { action: 'copy', number: s.g.number, password: s.g.candidates.indexOf(chosenOrFirst(s.g, state)) + 1 }) : ''}${form('Done', { action: 'done', id: s.id }, { main: true })}</div></section>`).join('')}${ready.length > 10 ? `<p>${ready.length - 10} more after these.</p>` : ''}`,
+    !now.length && ready.length && `<h1>Steps for you</h1>${ready.map((s) => `<section><h2>${escape(s.g.entries[0].site || '(no site)')}</h2><p>${escape(s.g.entries[0].username)}</p><p>${escape(s.text)}${s.copies > 1 ? ` (${s.copies} copies)` : ''}</p><div class="row">
+${s.g.entries.some(siteUrl) ? form('Open the site', { action: 'open', number: s.g.number }) : ''}${canCopy && ['update', 'hand'].includes(s.kind) ? form('Copy the password', { action: 'copy', number: s.g.number, password: s.g.candidates.indexOf(chosenOrFirst(s.g, state)) + 1 }) : ''}${form('Done', { action: 'done', id: s.id }, { main: true })}</div>${s.waits || AFTER_VERIFY.includes(s.kind) ? '' : removal(s.g, "I don't want to keep this login")}</section>`).join('')}`,
     steps.length > ready.length && `<p class="soft">${steps.length - ready.length} more steps come after Claude has checked that every password arrived. Delete nothing yet.</p>`,
     form('Close this page', { action: 'stop' }),
   ]
@@ -991,7 +1012,7 @@ The export files are NOT encrypted. Any program on this computer could read them
       ['Site does not open', state.checkedDomains ? groups.filter((g) => state.dead.includes(g.host)).length : 'not checked (use --check-domains)'],
       [`To import into ${target.name}`, plan.import.length],
       ['To add by hand', plan.hand.length],
-      [`Extra copies in ${target.name} to delete`, plan.delete.length],
+      [`Extra copies in ${target.name} (harmless)`, plan.delete.length],
       ['Copies with extra notes or codes', plan.check.length],
       ['Must be decided', plan.undecided.length],
     ])
@@ -1042,7 +1063,7 @@ columns --header yes|no --site A --username B --password C [--notes D]`)
     const { state, groups } = ws.current()
     const describe = describer(groups, state)
     const skipped = new Set(state.later)
-    if (!/^[1-9]\d?$/.test(limit)) throw new Problem('Use --limit with a number from 1 to 99.')
+    checkLimit(limit)
     if (onlyIn && !groups.some((g) => g.entries.some((e) => e.source === onlyIn))) throw new Problem('No logins come from that place. Use a name from `scan`, such as apple or google.')
     const list = toReview(groups, state, all || onlyIn).filter((g) => !onlyIn || g.entries.every((e) => e.source === onlyIn))
     const items = list.filter((g) => later || !skipped.has(g.key)).map(describe)
@@ -1095,7 +1116,8 @@ columns --header yes|no --site A --username B --password C [--notes D]`)
     console.log(`The page is closed. ${makePlan(groups, state).undecided.length} still must be decided. Open steps: ${openSteps(groups, state).length}.`)
   },
 
-  steps(ws, { showSites }) {
+  steps(ws, { showSites, limit = String(ROUND) }) {
+    checkLimit(limit)
     const { state, groups } = ws.current()
     const list = openSteps(groups, state)
     const ready = list.filter((s) => !s.waits)
@@ -1106,7 +1128,7 @@ columns --header yes|no --site A --username B --password C [--notes D]`)
       const { site, username } = describe(s.g) ?? {}
       return site && { id: s.id, number: s.g.number, site, ...(username && { username }), do: s.text, ...(s.copies > 1 && { copies: s.copies }), ...(['update', 'hand'].includes(s.kind) && { password: s.g.candidates.indexOf(chosenOrFirst(s.g, state)) + 1 }) }
     })
-    console.log(JSON.stringify({ steps: items.filter(Boolean).slice(0, ROUND), left: { ...left, onlyOnThePage: items.filter((i) => !i).length } }, null, 1))
+    console.log(JSON.stringify({ steps: items.filter(Boolean).slice(0, Number(limit)), left: { ...left, onlyOnThePage: items.filter((i) => !i).length } }, null, 1))
   },
 
   done(ws, { args }) {
@@ -1164,7 +1186,15 @@ Before you clear the other places, check each one for passkeys: clearing can del
 and they are not in these files. Then run \`clean\`.`)
   },
 
-  async clean(ws, { ask, yes, names }) {
+  async clean(ws, { ask, yes, names, forgetSteps }) {
+    let open = 0
+    try {
+      const { state, groups } = ws.current()
+      open = openSteps(groups, state).length
+    } catch {
+      // Broken or missing files must never stop the user from deleting the rest.
+    }
+    if (open && !forgetSteps) throw new Problem(`${open} steps are still open, and their list is deleted too. Give the user the list first (\`steps\` or \`page\`). Then add --forget-steps.`)
     const found = fs.existsSync(ws.folder)
       ? [...ws.exports(), ...[AFTER, IMPORT, STATE, ...OLD_FILES].filter((f) => ws.has(f))].map((f) => ws.file(f))
       : []
@@ -1203,10 +1233,12 @@ const USAGE = `Usage: node password-tidy.mjs <command>
   page                      do all of this on a private page in the browser instead
 
   finish                    write the import file
-  steps [--show-sites *]    what is left to do by hand
+  steps [--show-sites *] [--limit 25]
+                            what is left to do by hand
   done <step>...            mark steps as done
   verify [--show-sites *]   check that every password you kept arrived
-  clean [--yes]             delete the exports and everything this tool wrote
+  clean [--yes] [--forget-steps]
+                            delete the exports and everything this tool wrote
 
   * shows site and app names, never full usernames or passwords. An assistant asks first`
 
@@ -1225,10 +1257,10 @@ const FLAGS = {
   decide: [{ yes: flag }, 2, 3],
   open: [{}, 1, 1],
   copy: [{}, 1, 2],
-  steps: [{ 'show-sites': flag }],
+  steps: [{ 'show-sites': flag, limit: text }],
   done: [{}, 1, Infinity],
   verify: [{ 'show-sites': flag }],
-  clean: [{ yes: flag }],
+  clean: [{ yes: flag, 'forget-steps': flag }],
 }
 
 function readArgs(name, args) {
@@ -1236,7 +1268,7 @@ function readArgs(name, args) {
   try {
     const { values, positionals } = parseArgs({ args, options, allowPositionals: most > 0 })
     if (positionals.length < least || positionals.length > most) return null
-    return { ...values, checkDomains: values['check-domains'], showSites: values['show-sites'], onlyIn: values['only-in'], args: positionals, file: positionals[0], sites: positionals }
+    return { ...values, checkDomains: values['check-domains'], showSites: values['show-sites'], onlyIn: values['only-in'], forgetSteps: values['forget-steps'], args: positionals, file: positionals[0], sites: positionals }
   } catch {
     return null
   }

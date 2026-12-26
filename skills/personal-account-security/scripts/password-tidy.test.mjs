@@ -195,8 +195,11 @@ test('collect finds a new export by its columns and moves it', async () => {
 })
 
 test('clean', async () => {
-  await run('clean', { ask: answers('no') })
+  await run('scan')
+  await assert.rejects(run('clean', { yes: true }), /steps are still open/)
+  await run('clean', { ask: answers('no'), forgetSteps: true })
   assert.ok(ws.has('apple.csv'))
+  write('google.csv', 'broken')
   await run('clean', { ask: answers('delete') })
   assert.ok(!fs.existsSync(ws.folder))
 })
@@ -509,4 +512,31 @@ test('trust one place, and answer several logins at once', async () => {
   assert.equal(related[0].site, 'mybank.example', 'the same kind comes first')
   assert.ok(!related.some((r) => r.site === 'other.example'))
   await assert.rejects(run('related', { args: ['1'] }), /Ask the user first/)
+})
+
+test('another password in the same manager is never called a copy to delete', async () => {
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\nA,https://a.example/,bob,SECRET-1,,\nA,https://a.example/,bob,SECRET-1,,\nShared,https://a.example/,bob,SECRET-2,,\n')
+  write('google.csv', 'name,url,username,password,note\n')
+  await run('scan')
+  await decide(numberOf('a.example'), 'use', '1')
+  assert.deepEqual([refs(plan().delete), refs(plan().differs)], [['apple:2'], ['apple:3']])
+  const state = ws.state()
+  state.verified = true
+  ws.save(state)
+  const { steps } = await json('steps')
+  assert.deepEqual(steps.map((s) => s.id.split('-')[0]), ['differs', 'delete'])
+  for (const s of steps) assert.match(s.do, /more than one website[^]+shared group/)
+  assert.match(steps[1].do, /^Optional/)
+  state.decisions[ws.load().groups[0].key] = 'drop'
+  ws.save(state)
+  assert.match((await json('steps')).steps[0].do, /^You chose not to keep/)
+})
+
+test('browser extensions get a name', async () => {
+  const known = makeEntry({ url: 'chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/', username: 'bob' })
+  assert.match(known.label, /^MetaMask \(browser extension\)/)
+  write('google.csv', `name,url,username,password,note\nx,chrome-extension://${'abcd'.repeat(8)}/,bob,SECRET-1,\n`)
+  await run('scan')
+  const { steps } = await json('steps', { limit: '25' })
+  assert.ok(steps.some((s) => s.site === 'Browser extension abcd...' && s.id.startsWith('hand')))
 })

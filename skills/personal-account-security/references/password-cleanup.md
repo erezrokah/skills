@@ -23,7 +23,7 @@ When Claude runs the tool, it prints counts and fixed messages only, unless the 
 - Never read the page that `page` opens, with any tool, and never read the clipboard.
 - Never open, list, search or copy the files in the work folder, the exports, or the user's notes, also not through a connected notes or file tool. Do not accept them in the conversation.
 - Never run a password manager's command line tool while it is unlocked: many list and get commands can print the whole vault.
-- If the user pastes entries, do not repeat them. An error without details stays that way: do not open the files to find the cause.
+- If the user pastes entries, do not repeat them. Users also send screenshots of one entry to ask what it is. Do not ask for one. If it arrives, answer the question, and do not repeat the username, a code or a password from it. A verification code that is visible has expired after a minute, but a visible password should be changed, and next time they should hide both. An error without details stays that way: do not open the files to find the cause.
 - If Claude has no shell on the user's own computer, give the commands one at a time, and ask for the counts.
 
 ## Which tool
@@ -158,19 +158,23 @@ Rules for the names:
 
 Offer to go through every login (`next --all`, or the link on the page) only as an extra, also for later. For a break, say that the unencrypted exports are still on the computer, and offer `clean`, which also deletes their decisions.
 
-**5. Move.** Run `node <path> finish`. Open the work folder for the user, and start the import as in "Try first, then show how". On a Mac they can drag `import.csv` from the folder into the window that asks for a file. If the app then offers to delete `import.csv`, that is fine. Then go through the steps that are left, in the way they chose in step 4: `node <path> steps --show-sites` gives four at a time, with the text of each step. Do them with the user one by one: open the site, or copy the password, and run `node <path> done <id>` when they say it is done. On the private page, they are listed after the decisions. The tool holds back every step that deletes something until `verify` has passed. Then the user exports once more, the same way as before, and Claude runs `node <path> collect --as after`. Ask: done, or did the import show an error?
+**5. Move.** Run `node <path> finish`. Open the work folder for the user, and start the import as in "Try first, then show how". On a Mac they can drag `import.csv` from the folder into the window that asks for a file. If the app then offers to delete `import.csv`, that is fine. Then go through the steps that are left, in the way they chose in step 4: `node <path> steps --show-sites` gives four at a time, with the text of each step. For a login they do not want to bring over after all, use `decide <number> drop --yes` after a yes. Do the steps with the user one by one: open the site, or copy the password, and run `node <path> done <id>` when they say it is done. On the private page, they are listed after the decisions. The tool holds back every step that deletes something until `verify` has passed. Then the user exports once more, the same way as before, and Claude runs `node <path> collect --as after`. Ask: done, or did the import show an error?
 
-**6. Verify.** Run `node <path> verify`. If it did not pass, nothing is deleted: `verify --show-sites` after a yes, or the private page, tells which logins are missing. Help the user to add them, and export again (`collect --as after --replace`). When it passed, go through the last steps with `steps`: accounts to close, and extra copies to delete.
+**6. Verify.** Run `node <path> verify`. If it did not pass, nothing is deleted: `verify --show-sites` after a yes, or the private page, tells which logins are missing. Help the user to add them, and export again (`collect --as after --replace`). When it passed, go through the last steps with `steps`: accounts to close, and extra copies.
+
+**Extra copies are optional, and harmless to keep. Recommend leaving them.** Deleting one can remove a login that is in use: Apple Passwords can keep several websites in one entry, shown as "amazon.com and 2 more", and entries in a shared group belong to the whole family. The export does not show this to the tool. Before the user deletes any entry, they open it and look at its websites. Never delete one that lists more than one website, is in a shared group, or shows a passkey. Two different passwords for one site and username in the same manager are often two different accounts, not an old copy.
 
 **7. Clear the old place.** Only when all of these are true:
 
 - `verify` passed.
-- The user looked for **passkeys** in the old place. Google's "Delete all Google Password Manager data" also deletes the passkeys saved there. For each one, they create a new passkey in the main manager and test it first.
+- The user looked for **passkeys** in the old place. In Chrome, open the menu, then **Passwords and autofill**, and look for a separate **Passkeys** entry. It can show no number, so the user has to click it. Google's "Delete all Google Password Manager data" also deletes the passkeys saved there. For each one, they create a new passkey in the main manager and test it first.
 - The user gives a separate yes to this step. Say that it may not be possible to undo it.
+
+For Google, the button is in Chrome under Google Password Manager > **Settings**, not on `passwords.google.com/options`. On a Mac you can try `open -a "Google Chrome" "chrome://password-manager/settings"`: ask if the page opened, otherwise give the way through Chrome's menu.
 
 The user clears it and turns off saving there (section 2.3 of [password-manager.md](password-manager.md)).
 
-**8. Clean.** Ask for a yes, then run `node <path> clean --yes`. Ask the user to check Downloads and the trash for other copies. The cleanup is finished only then. If they stop at any earlier step, remind them that the exports are still there.
+**8. Clean.** This also deletes the list of open steps. If any are left, give the user the list first (`steps --show-sites --limit 25`, or let them print the private page), and say that it is their copy. Ask for a yes, then run `node <path> clean --yes`, with `--forget-steps` only when they have the list or do not want it. Ask the user to check Downloads and the trash for other copies. The cleanup is finished only then. If they stop at any earlier step, remind them that the exports are still there.
 
 Good to know:
 
