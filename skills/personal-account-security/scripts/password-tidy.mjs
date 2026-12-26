@@ -732,7 +732,7 @@ function openSite(ws, number, browse) {
   const how = browse(url)
   if (!how) throw new Problem("Couldn't open the browser.")
   return how === 'private'
-    ? 'Opened the site in a private window, where you are signed out. Close that window before you try another password.'
+    ? 'Opened the site in a new private window. All open private windows share one sign-in: if you are already signed in there, or want to try another password, sign out or close all of them first.'
     : 'Opened the site in a normal window: no browser with a private window was found. You may have to sign out there first.'
 }
 
@@ -764,18 +764,19 @@ function open(target) {
 }
 
 // Safari and Arc have no way to open a private window from outside, so they are not here.
+// Without --new-window, Chromium adds a tab to a private window that is already open.
 const PRIVATE = [
-  ['Google Chrome', '--incognito'], ['Brave Browser', '--incognito'], ['Microsoft Edge', '--inprivate'], ['Firefox', '-private-window'],
-  ['Vivaldi', '--incognito'], ['Opera', '--private'], ['Chromium', '--incognito'],
+  ['Google Chrome', '--incognito', '--new-window'], ['Brave Browser', '--incognito', '--new-window'], ['Microsoft Edge', '--inprivate', '--new-window'], ['Firefox', '-private-window'],
+  ['Vivaldi', '--incognito', '--new-window'], ['Opera', '--private'], ['Chromium', '--incognito', '--new-window'],
 ]
 const DEFAULT_JS = "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString('https://example.com')).path.js"
 
 // The user's own browser if it can do it, otherwise another installed one.
 export function privateCommand(url, { platform = process.platform, usual = '', installed = [] } = {}) {
-  if (platform === 'win32') return ['cmd', '/c', 'start', '', 'msedge', '--inprivate', url]
+  if (platform === 'win32') return ['cmd', '/c', 'start', '', 'msedge', '--inprivate', '--new-window', url]
   if (platform !== 'darwin') return null
   const found = PRIVATE.find(([name]) => usual.endsWith(`/${name}.app`)) ?? PRIVATE.find(([name]) => installed.includes(name))
-  return found ? ['/usr/bin/open', '-na', found[0], '--args', found[1], url] : null
+  return found ? ['/usr/bin/open', '-na', found[0], '--args', ...found.slice(1), url] : null
 }
 
 // A private window starts signed out, so a saved password can be tried without signing out first.

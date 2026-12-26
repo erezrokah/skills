@@ -476,7 +476,7 @@ test('private page', async () => {
 test('private windows: the usual browser, another one, or none', () => {
   const url = 'https://x.example/'
   const command = (options) => privateCommand(url, { platform: 'darwin', ...options })
-  assert.deepEqual(command({ usual: '/Applications/Brave Browser.app', installed: ['Google Chrome', 'Brave Browser'] }), ['/usr/bin/open', '-na', 'Brave Browser', '--args', '--incognito', url])
+  assert.deepEqual(command({ usual: '/Applications/Brave Browser.app', installed: ['Google Chrome', 'Brave Browser'] }), ['/usr/bin/open', '-na', 'Brave Browser', '--args', '--incognito', '--new-window', url])
   assert.deepEqual(command({ usual: '/Applications/Safari.app', installed: ['Firefox'] }), ['/usr/bin/open', '-na', 'Firefox', '--args', '-private-window', url])
   assert.equal(command({ usual: '/Applications/Safari.app' }), null)
   assert.equal(privateCommand(url, { platform: 'linux' }), null)
