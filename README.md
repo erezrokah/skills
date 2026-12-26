@@ -78,6 +78,8 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `personal-security-recovery-before-2fa` | Recovery options are checked before sign-in changes, and the passkey is tested before text message codes are removed |
 | `personal-security-connected-apps` | The Google connections page is named, data access ranks above sign-in only, and the user is warned that removing a sign-in grant can lock them out of the other service |
 | `personal-security-one-by-one` | Every connected app is its own choice, with no two apps joined in one option, even when the list is long |
+| `personal-security-app-password` | A forgotten app password is checked against "Send mail as" and old mail apps before it is called a compromise |
+| `personal-security-google-password-change` | The user is warned that a Google password change revokes app passwords and signs out devices, and still changes the reused password |
 | `personal-security-compromise` | An unknown forwarding address skips the audit and starts containment, covering sessions, recovery and connected apps as well as the password |
 | `personal-security-pasted-password` | A password pasted by the user is not repeated, and the user is told to change it and stop reusing it |
 | `personal-security-breach-lookup` | The user runs the breach lookup themselves, is told the address goes to a third party, and is offered alerts for future breaches |

@@ -45,6 +45,13 @@ For each account:
 5. If the site offers "sign out of all other devices" during the change, accept it.
 6. If the site offers a passkey, note it for Track 4 instead of stopping now.
 
+**Before changing a Google Account password**, tell the user what it does, so nothing breaks by surprise:
+
+- It revokes every app password. A mail app, a printer or a Gmail "Send mail as" address that uses one stops working. Look at `myaccount.google.com/apppasswords` first and note what each one is for.
+- It signs the account out almost everywhere. The devices used to confirm a sign-in, and some connected apps and home devices, stay signed in: check those in Tracks 5 and 6.
+- Email or file tools connected to Claude, and the browser session, may have to be connected or signed in again. Finish the reads that need them first, unless there is a sign of compromise: then change the password at once.
+- The user must know the new password by heart or have it in the manager on a second device before they confirm.
+
 The two passwords the user does need to remember: the device passcode, and the password of the account that holds the manager. For that one, recommend a long passphrase of several unrelated words that is used nowhere else. The user makes it up: do not suggest one.
 
 ## 3.4: Pace

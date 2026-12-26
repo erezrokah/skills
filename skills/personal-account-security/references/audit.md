@@ -5,7 +5,7 @@ A read-only pass over everything in scope, before anything is fixed. It produces
 ## Rules for the pass
 
 - **Change nothing, and ask the user to change nothing.** Note the problem and go on. In the reference files, use the entry points and the finding tables now. The fix steps are for Phase 4.
-- **One exception:** an unknown device, forwarding rule, recovery method, passkey, or app with data access. Stop the audit and switch to [compromise.md](compromise.md).
+- **One exception:** an unknown device, forwarding rule, recovery method, passkey, or app with data access. Stop the audit and switch to [compromise.md](compromise.md). For an app password, first do the check in [third-party-access.md](third-party-access.md), section 5.3.
 - **Evidence, not guesses.** Every finding needs what a page showed, what a command returned, or what the user said. An installed app or a provider's default is not evidence.
 - **Work by page, not by track.** One page answers questions from several tracks. Open it once and take everything from it.
 - **Connected tools first.** Use a tool that is already connected for what it can show ([connectors.md](connectors.md)), then open pages only for the rest.

@@ -45,7 +45,7 @@ The recovery key for FileVault or BitLocker is a secret. Ask where it is kept, n
 | Finding | Severity |
 | --- | --- |
 | A computer shared with others under one user account, signed in to the user's email or manager | **HIGH** - create separate user accounts |
-| An old device in a drawer, still signed in | **LOW** - sign out, erase, and remove it from the account (Track 6, section 6.1) |
+| An old device in a drawer, still signed in | **LOW** - sign out on the device, erase it, and then remove it from the account if it is still listed (Track 6, section 6.1) |
 | A device sold or given away without being erased | **HIGH** - sign it out remotely and change the passwords it held (Track 6) |
 | Signing in to Tier 1 accounts on public or borrowed computers | **MEDIUM** - avoid it, or use a private window and sign out afterward |
 | A phone that was jailbroken or rooted, or apps installed from outside the official store | **MEDIUM** - explain that it removes protections the other tracks rely on |

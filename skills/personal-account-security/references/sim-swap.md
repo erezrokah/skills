@@ -22,6 +22,14 @@ Carriers offer free locks, usually off by default. The user turns them on in the
 
 A lock has to be turned off again by the user before they change phone, SIM or carrier. Say so, so it is not a surprise later.
 
+**When the help site says nothing**, which is common for smaller carriers and outside the United States, do not guess. Record `NOT CHECKED`, and give the user these questions for a call or shop visit, using the number on their bill:
+
+1. Can you block SIM replacement and number transfer on my line until I ask for it in person or with a PIN?
+2. Can you add a PIN or password that staff must ask for before any change?
+3. How will you tell me if someone asks for a new SIM or a transfer?
+
+If the answer is no, record **N/A**, and move the important accounts off that number (section 7.3).
+
 ## 7.2: Secure the carrier account
 
 The carrier's online account can turn the lock off, so it is a Tier 2 account:

@@ -54,6 +54,7 @@ Use the client's question tool with selectable options when there is one (`AskUs
 - `AskUserQuestion` takes up to four questions with two to four options each. Split a longer list across questions by category (money, social, cloud), and then across more calls.
 - **One item per option.** Never join two apps, accounts, devices or findings in one option ("Adobe or Waze"): the user may want to keep one and remove the other. This also applies to numbered lists in text. Do not drop a detected item to make the list fit.
 - If more than 16 items need a decision, show them as one numbered list, one item per number, and ask for the numbers. This is quicker than many rounds of questions.
+- **Keep track of what was offered.** An unselected or skipped item has no decision yet: it stays as it is. At the end of the list, name those items in one line and let the user confirm. Never drop them silently or read them as a yes.
 
 Ask in two rounds:
 
@@ -141,6 +142,8 @@ Load [references/browser.md](references/browser.md) before the first step that n
 
 ## Phase 3: Rank
 
+First compare the devices and accounts from the intake with the ones the provider pages showed. Ask about each one that was not mentioned, and check it before ranking.
+
 Put all findings from all tracks in **one** list. Do not group it by track. Order by:
 
 1. **Severity**, CRITICAL first.
@@ -160,7 +163,7 @@ Take one finding at a time, in the ranked order. Load the fix steps from its tra
 
 1. Say what is about to change and why, in one or two sentences.
 2. Open the page and guide the user through it, one step at a time. The user presses every button that changes something.
-3. **Confirm the result.** Look at the page again if Claude may read it, or ask the user what it shows now. Mark the finding **fixed** only then. For a new sign-in method, fixed means that the user signed in with it.
+3. **Confirm the result.** Look at the page again if Claude may read it, or ask the user what it shows now. Mark the finding **fixed** only then. "Done" from the user is a reason to look again, not a result: a last confirmation button is easy to miss. If the page still shows the item, say what is left. If Claude cannot look, mark it **fixed (reported by you)**. For a new sign-in method, fixed means that the user signed in with it.
 4. Say what is next in one line ("2 of 7 done, next: ...") and go on. The user can skip, defer or stop at any point. Record an item the user decides against as **accepted**, not open.
 
 If the user picks an item that changes sign-in methods while recovery for that account is not in order, do the recovery fix first and say why. If a fix uncovers a new problem, add it to the list at its rank, and tell the user if it goes to the top. For a long fix, such as replacing many passwords, do the Tier 1 and Tier 2 part and leave the rest as an open item with a pace.
@@ -170,7 +173,8 @@ If the user picks an item that changes sign-in methods while recovery for that a
 When the user stops, or the list is done, produce:
 
 - Header: date, and the accounts and devices covered, by service name.
-- Summary: counts of fixed, accepted, and open by severity.
+- Summary: counts of fixed, partly fixed, accepted, and open by severity.
+- Status rules: **fixed** was seen on the page or tested. **Fixed (reported by you)** was not seen by Claude. **Partly fixed** says what is done and what is left ("12 of 15 apps removed"), keeps the severity of the part that is left, and counts as open.
 - **Do next** - the top five open findings, in the ranked order.
 - All findings in the ranked order, with status, and the fix for each open one.
 - **Not checked** - what was not verified and how to check it.

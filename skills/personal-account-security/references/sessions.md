@@ -25,14 +25,18 @@ For each entry ask: is this a device you own and still use?
 
 Locations shown by providers are approximate, and a VPN or mobile network can show another city. An unfamiliar city with a familiar device and time is usually not an intruder. An unfamiliar device is.
 
+**Apple:** if the web page refuses to remove a device, remove it in Settings → [name] on another iPhone, iPad or Mac that is signed in to the same account. A device that is still signed in can come back to the list when it next connects: sign out on the device itself, or erase it through Find My if it is out of reach.
+
+Compare this list with the devices named at the start. A tablet, watch, TV or work computer that was not mentioned is a question first ("Is this yours?"), and once confirmed it is added to the scope of Track 10.
+
 ## 6.2: Mail forwarding, rules and delegates
 
 For each email account in Tier 1.
 
 **Gmail** (Settings gear → See all settings):
 
-- **Forwarding and POP/IMAP** - forwarding should be off, or go to an address the user set up. POP and IMAP on with no mail app that needs them: turn off.
-- **Filters and Blocked Addresses** - read every filter. Ask of each: did you create it? A filter that forwards, deletes, archives or marks as read mail from a bank, from the provider's security alerts, or containing words like "password" or "invoice", and that the user did not create, is an attacker's rule.
+- **Forwarding and POP/IMAP** - forwarding should be off, or go to an address the user set up. An address can be listed there while forwarding is off: look at which choice is selected, with a screenshot if Claude reads the page. POP and IMAP on with no mail app that needs them: turn off.
+- **Filters and Blocked Addresses** - a filter can forward mail by itself, also when forwarding is off on the other tab. Look for "Forward to" in each one. Read every filter. Ask of each: did you create it? A filter that forwards, deletes, archives or marks as read mail from a bank, from the provider's security alerts, or containing words like "password" or "invoice", and that the user did not create, is an attacker's rule.
 - **Mail delegation** (people with access to the account), "Send mail as" and the reply-to address. Any entry the user did not add. If the user cannot find these, search Google's help site for "mail delegation" for the current location.
 
 **Outlook.com** (Settings gear → Mail):
@@ -44,7 +48,7 @@ For each email account in Tier 1.
 
 | Finding | Severity |
 | --- | --- |
-| Forwarding to an address the user does not know | **CRITICAL** |
+| Forwarding, account-wide or in a filter, to an address the user does not know | **CRITICAL** |
 | A filter or rule the user did not create that hides, deletes or forwards mail | **CRITICAL** |
 | An unknown delegate, "send as" address, or changed reply-to | **CRITICAL** |
 | Forwarding to an old address of the user's own that they no longer secure | **HIGH** |
@@ -58,6 +62,7 @@ Ask about each, briefly:
 
 - **Recovery email and phone** - covered in Track 1, section 1.1. Look again if anything above was found.
 - **Passkeys and security keys list** - every entry should be a device or manager the user knows. Unknown entry: **CRITICAL**.
+- **App passwords** - an entry the user does not remember may belong to "Send mail as" or an old mail app. Do the check in [third-party-access.md](third-party-access.md), section 5.3, before calling it a compromise.
 - **Family or household groups** (Apple Family Sharing, Google family group) - unknown member: **CRITICAL**. A former partner still in the group: **HIGH**.
 - **Shared calendars, shared albums, shared location, files shared by link** - still shared with people who should no longer see them: **MEDIUM**, **HIGH** where location is shared with someone the user does not want to have it. A connected file storage tool can list the files open by link: [connectors.md](connectors.md), section C.2. If the user describes a person who may react badly to being removed, do not push the change: say that removing access may be noticed, and that a domestic violence helpline can help plan it safely.
 - **Linked accounts** - a second account that can sign in as this one or receives its mail.

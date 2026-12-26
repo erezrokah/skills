@@ -49,6 +49,7 @@ Ask how many passwords there are, roughly, and where. Never ask to see them.
 | The manager fills passwords on every device the user signs in from | Missing on a device: **MEDIUM** - the user will fall back to typing and reusing |
 | The manager offers to create a strong password on a new sign-up | Turned off: **MEDIUM** |
 | The user knows how to open the manager and look up a password by hand | No: walk through it once |
+| Old passwords are still saved in a second place (another browser, an old manager, a notes file) | **MEDIUM**, **HIGH** when that place is a plain file or an account without 2FA. Confirm that the entries are in the main manager, then the user deletes the old copy and turns off saving there |
 | A shared computer or shared device user account has access to the manager | **HIGH** - use separate user accounts on shared devices |
 | A family member needs some passwords | Use the manager's sharing feature, not a message or a note. Apple Passwords has shared groups. For Google Password Manager, search Google's help site for the current sharing options before describing them |
 

@@ -25,7 +25,17 @@ Check what the connected tools offer in this session: they change. If one can re
 
 ## C.1 Security alerts in email
 
-Search for alerts from the providers in scope, limited to the last year. For Google: `from:no-reply@accounts.google.com newer_than:1y`. Use the sender's real domain for others.
+Search for alerts from the providers in scope, limited to the last year. Start with these, and add `newer_than:1y`:
+
+| Provider | Search | Notes |
+| --- | --- | --- |
+| Google | `from:no-reply@accounts.google.com` | |
+| Apple | `from:(id.apple.com OR email.apple.com)` | Alerts come from more than one address. The second one also sends other mail |
+| GitHub | `from:noreply@github.com` | Leave out `notifications@github.com`: issue and pull request mail hides the alerts |
+| Dropbox | `from:no-reply@dropbox.com` | |
+| Other | The provider's own domain | Look up its official sender addresses on its help site |
+
+Senders change, and a sender name or address can be copied: an empty result does not prove that there were no alerts, and a match does not prove that the mail is real.
 
 - Use the result list only: sender, subject and date. Do not open messages, and never open or repeat a code or a reset link.
 - Note new sign-ins, password or recovery changes, and apps that were given access. Ask the user about the ones they may not know, together.
@@ -42,7 +52,7 @@ In Google Drive, search for files the user owns that are open to anyone: `owner 
 | Other files open by link that the user no longer means to share | **MEDIUM** |
 | Files the user shares on purpose | **PASS** |
 
-A file that seems to hold passwords: do not open it. Record it, and move those passwords to the manager (Track 2). Show names only for files that need a decision, and give a count for the rest. The user changes the sharing in Drive. Record these under Track 6, section 6.3.
+A file that seems to hold passwords: do not open it. Record it, and move those passwords to the manager (Track 2). Show names only for files that need a decision, and give a count for the rest. Say at the start that the tool only finds these files: the user turns off link sharing in Drive, file by file. Record these under Track 6, section 6.3.
 
 ## C.3 GitHub
 
@@ -50,11 +60,14 @@ Only when `gh` is already signed in to the user's own account.
 
 ```bash
 gh api user --jq '.two_factor_authentication'
-gh api user/keys --jq '.[] | "\(.title) added \(.created_at[0:10])"'
+gh api user/keys --jq '.[] | "\(.title) added \(.created_at[0:10]) last used \(.last_used // "never or unknown")"'
+gh api user/keys --jq '.[].key' | while read -r k; do echo "$k" | ssh-keygen -lf -; done
+for f in ~/.ssh/*.pub; do ssh-keygen -lf "$f"; done
 gh api user/emails --jq 'length'
 ```
 
 - The first line gives `true`, `false`, or `null` when the token may not read it. `null` is `NOT CHECKED`.
+- The last two lines print fingerprints of the public keys on GitHub and on this computer. They read `.pub` files only: never open a private key. A match means that the key belongs to this computer, whatever its title says. Compare before judging a key by its name. A key may also live in a password manager or on a hardware key, so no match is a question, not a finding.
 - Ask which SSH keys belong to a device in use. Unknown key: **CRITICAL**. A key from an old device: **HIGH**.
 - Never print the token (`gh auth token`), and do not run `gh auth refresh` to add scopes.
-- Open `github.com/settings/applications` and `github.com/settings/sessions` in the browser for connected apps and sessions.
+- Open `github.com/settings/applications`, `github.com/settings/apps/authorizations` and `github.com/settings/sessions` in the browser for connected apps and sessions.
