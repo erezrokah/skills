@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 940" width="720" height="940" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Get your passwords out of Apple Passwords</title>
+<desc id="d">Five steps: unlock the Passwords app, choose File then Export All Passwords to File, click Export Passwords, save in Downloads, and tell Claude it is saved.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d92d20"/></marker></defs>
+<rect width="720" height="940" fill="#fcfcfd"/>
+<text x="28" y="40" font-size="23" fill="#1d2939" font-weight="700" text-anchor="start">Get your passwords out of Apple Passwords</text><text x="28" y="64" font-size="14" fill="#667085" font-weight="400" text-anchor="start">This is a drawing, not your screen. Yours can look a little different.</text>
+<circle cx="46" cy="106" r="18" fill="#d92d20"/>
+<text x="46" y="112" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="78" y="105" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Unlock the Passwords app</text>
+<text x="78" y="126" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Use your fingerprint or your Mac password.</text>
+<rect x="140" y="140" width="400" height="96" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<rect x="322" y="166" width="36" height="28" rx="5" fill="#1d2939" stroke="#1d2939" stroke-width="1.5"/>
+<path d="M329 166v-7a11 11 0 0 1 22 0v7" fill="none" stroke="#1d2939" stroke-width="4"/>
+<text x="340" y="220" font-size="15" fill="#1d2939" font-weight="600" text-anchor="middle">Passwords is locked</text>
+<circle cx="46" cy="276" r="18" fill="#d92d20"/>
+<text x="46" y="282" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="78" y="282" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">At the top of the screen, click File, then Export All Passwords to File</text>
+<rect x="40" y="302" width="640" height="34" rx="8" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="60" y="324" font-size="14.5" fill="#1d2939" font-weight="700" text-anchor="start">Passwords</text>
+<rect x="157" y="305" width="54" height="28" rx="6" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="165" y="324" font-size="14.5" fill="#fff" font-weight="500" text-anchor="start">File</text>
+<text x="225" y="324" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">Edit</text>
+<text x="285" y="324" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">View</text>
+<text x="345" y="324" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">Window</text>
+<text x="423" y="324" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">Help</text>
+<rect x="157" y="340" width="300" height="120" rx="10" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="175" y="369" font-size="14.5" fill="#1d2939" font-weight="400" text-anchor="start">Import Passwords from File…</text>
+<text x="175" y="405" font-size="14.5" fill="#1d2939" font-weight="400" text-anchor="start">Export All Items to App…</text>
+<text x="473" y="404" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Not this one</text>
+<rect x="163" y="418" width="288" height="34" rx="6" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="175" y="441" font-size="14.5" fill="#fff" font-weight="400" text-anchor="start">Export All Passwords to File…</text>
+<rect x="159" y="414" width="296" height="42" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<path d="M557 435 L465 435" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="569" y="440" font-size="15" fill="#d92d20" font-weight="700" text-anchor="start">Choose this one</text>
+<circle cx="46" cy="498" r="18" fill="#d92d20"/>
+<text x="46" y="504" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="78" y="497" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Click Export Passwords</text>
+<text x="78" y="518" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">The file is not locked, so anyone who opens it can read your passwords.</text>
+<rect x="140" y="530" width="400" height="120" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="340" y="564" font-size="16" fill="#1d2939" font-weight="700" text-anchor="middle">Export all passwords?</text>
+<text x="340" y="587" font-size="13.5" fill="#667085" font-weight="400" text-anchor="middle">The file will not be encrypted.</text>
+<rect x="166" y="602" width="150" height="34" rx="8" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="241.0" y="624" font-size="14" fill="#1d2939" font-weight="600" text-anchor="middle">Cancel</text>
+<rect x="340" y="602" width="174" height="34" rx="8" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="427.0" y="624" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">Export Passwords</text>
+<rect x="334" y="596" width="186" height="46" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<path d="M620 619 L530 619" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<circle cx="46" cy="692" r="18" fill="#d92d20"/>
+<text x="46" y="698" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="78" y="691" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Choose Downloads, then click Save</text>
+<text x="78" y="712" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Any file name is fine. If you see no window, look behind your other windows.</text>
+<rect x="140" y="724" width="400" height="136" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="166" y="756" font-size="14" fill="#667085" font-weight="400" text-anchor="start">Save As:</text>
+<rect x="240" y="736" width="270" height="30" rx="6" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="252" y="756" font-size="14" fill="#1d2939" font-weight="400" text-anchor="start">Passwords.csv</text>
+<text x="166" y="796" font-size="14" fill="#667085" font-weight="400" text-anchor="start">Where:</text>
+<rect x="240" y="776" width="270" height="30" rx="6" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="252" y="796" font-size="14" fill="#1d2939" font-weight="600" text-anchor="start">Downloads</text>
+<rect x="234" y="770" width="282" height="42" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<path d="M620 791 L526 791" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="410" y="816" width="100" height="34" rx="8" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="460.0" y="838" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">Save</text>
+<circle cx="46" cy="900" r="18" fill="#d92d20"/>
+<text x="46" y="906" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="78" y="899" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Tell Claude: saved</text>
+<text x="78" y="920" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Do not open the file or send it to anyone.</text>
+</svg>

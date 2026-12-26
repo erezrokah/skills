@@ -34,7 +34,7 @@ Ask how many passwords there are, roughly, and where. Never ask to see them.
 
 **From a browser or another manager** (export and import):
 
-1. Export from the old place. The export is a plain text file with every password in it.
+1. Export from the old place. Try to open the right menu for the user first, then show the picture ("Try first, then show how" in [password-cleanup.md](password-cleanup.md)). The export is a plain text file with every password in it.
 2. Import into the new manager. Apple Passwords on a Mac: File → Import Passwords from File. Google Password Manager: `passwords.google.com` → Settings → Import. Both take a CSV file. If the user cannot find the option, search the provider's help site for the current steps.
 3. Open two or three entries in the new manager to confirm the import worked.
 4. **Delete the export file, then empty the trash.** Check the Downloads folder too. Never save it to a synced or shared folder, and never email it. An export left on disk: **HIGH**.

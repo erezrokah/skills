@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl, unsureSites } from './password-tidy.mjs'
+import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl, unsureSites, windowScript } from './password-tidy.mjs'
 
 const APPLE = `Title,URL,Username,Password,Notes,OTPAuth
 Same,https://same.example/,a@x.test,SECRET-same,,
@@ -184,6 +184,45 @@ test('start keeps progress and refuses to switch target', async () => {
   assert.ok(ws.has('apple.csv'))
 })
 
+test('collect finds a new export by its columns and moves it', async () => {
+  const home = path.join(root, 'home')
+  for (const d of ['Downloads', 'Desktop']) fs.mkdirSync(path.join(home, d), { recursive: true })
+  const put = (name, text, age = 0) => {
+    const file = path.join(home, name)
+    fs.writeFileSync(file, text)
+    const time = Date.now() / 1000 - age
+    fs.utimesSync(file, time, time)
+    return file
+  }
+  for (const f of ['apple.csv', 'google.csv']) fs.rmSync(ws.file(f))
+  put('Downloads/budget.csv', 'Date,Amount\n1,SECRET\n')
+  put('Downloads/old.csv', APPLE, 2 * 86400)
+  await assert.rejects(run('collect', { as: 'apple', home }), /No new export/)
+  const google = put('Downloads/Chrome Passwords.csv', GOOGLE)
+  const apple = put('Desktop/Passwords.csv', APPLE)
+  const older = put('Downloads/first try.csv', APPLE, 600)
+  assert.match(await run('collect', { as: 'apple', home }), /from Desktop[^]+1 more like it still in Downloads/)
+  assert.ok(!fs.existsSync(apple) && fs.existsSync(older) && fs.existsSync(google))
+  assert.equal(read('apple.csv'), APPLE)
+  await run('collect', { as: 'google', home })
+  assert.equal(read('google.csv'), GOOGLE)
+  await assert.rejects(run('collect', { as: 'apple', home }), /already/)
+  await run('collect', { as: 'after', home })
+  assert.ok(ws.has('after.csv') && !fs.existsSync(older))
+  const list = put('Desktop/my list.csv', 'Where,Pass,Login\n')
+  await assert.rejects(run('collect', { as: 'google', file: list, replace: true, home }), /does not look like/)
+  await run('collect', { as: 'notes', file: list, home })
+  assert.ok(ws.has('notes.csv'))
+  for (const as of [undefined, '../x', 'private']) await assert.rejects(run('collect', { as, home }), /Say where/)
+  assert.ok(fs.existsSync(path.join(home, 'Downloads/budget.csv')))
+})
+
+test('the window script quotes its paths', { skip: process.platform === 'win32' }, () => {
+  const text = windowScript('review --all')
+  assert.match(text, /^'[^\n]+' '[^\n]+password-tidy\.mjs' review --all$/m)
+  assert.equal(spawnSync('/bin/sh', ['-n'], { input: text }).status, 0)
+})
+
 test('clean', async () => {
   await run('clean', { ask: answers('no') })
   assert.ok(ws.has('apple.csv'))
@@ -310,6 +349,8 @@ test('outside a terminal: counts only, errors included', () => {
   put('decisions.json', '{"to": "apple", "bob": x.example SECRET')
   assert.match(call('scan').text, /Something went wrong/)
   assert.equal(call('scan', 'bob').status, 2)
+  assert.equal(call('collect', '--as', 'bob').status, 1)
+  assert.equal(call('collect', '--as', 'apple', '--bob').status, 2)
   assert.match(call('clean', '--yes').text, /^Deleted 7 files/)
   assert.ok(!fs.existsSync(folder))
 })

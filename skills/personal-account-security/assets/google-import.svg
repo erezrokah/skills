@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 608" width="720" height="608" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Put the cleaned-up passwords into Google (Chrome)</title>
+<desc id="d">Four steps: open Google Password Manager from the Chrome menu, choose Settings and Select file, choose import.csv, and tell Claude it is imported.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d92d20"/></marker></defs>
+<rect width="720" height="608" fill="#fcfcfd"/>
+<text x="28" y="40" font-size="23" fill="#1d2939" font-weight="700" text-anchor="start">Put the cleaned-up passwords into Google (Chrome)</text><text x="28" y="64" font-size="14" fill="#667085" font-weight="400" text-anchor="start">This is a drawing, not your screen. Yours can look a little different.</text>
+<circle cx="46" cy="106" r="18" fill="#d92d20"/>
+<text x="46" y="112" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="78" y="105" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">In Chrome, click the three dots at the top right</text>
+<text x="78" y="126" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Then Passwords and autofill, then Google Password Manager.</text>
+<rect x="40" y="140" width="640" height="44" rx="10" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.5"/>
+<rect x="110" y="148" width="460" height="28" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="128" y="167" font-size="13.5" fill="#667085" font-weight="400" text-anchor="start">Search Google or type a URL</text>
+<circle cx="650" cy="153" r="2.8" fill="#1d2939"/>
+<circle cx="650" cy="162" r="2.8" fill="#1d2939"/>
+<circle cx="650" cy="171" r="2.8" fill="#1d2939"/>
+<rect x="634" y="143" width="32" height="38" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<circle cx="46" cy="222" r="18" fill="#d92d20"/>
+<text x="46" y="228" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="78" y="221" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Click Settings, then Select file next to Import passwords</text>
+<text x="78" y="242" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">If you see no Settings, click the three lines at the top left.</text>
+<rect x="40" y="258" width="640" height="210" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="64" y="292" font-size="16" fill="#1d2939" font-weight="700" text-anchor="start">Google Password Manager</text>
+<text x="70" y="336" font-size="14.5" fill="#1d2939" font-weight="400" text-anchor="start">Passwords</text>
+<text x="70" y="372" font-size="14.5" fill="#1d2939" font-weight="400" text-anchor="start">Checkup</text>
+<rect x="56" y="386" width="130" height="32" rx="8" fill="#eaf1ff" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="70" y="408" font-size="14.5" fill="#1d2939" font-weight="600" text-anchor="start">Settings</text>
+<path d="M206 312V452" stroke="#d0d5dd"/>
+<text x="226" y="346" font-size="15" fill="#1d2939" font-weight="600" text-anchor="start">Import passwords</text>
+<rect x="400" y="324" width="130" height="34" rx="8" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="465.0" y="346" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">Select file</text>
+<rect x="394" y="318" width="142" height="46" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<path d="M630 341 L546 341" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="226" y="410" font-size="15" fill="#1d2939" font-weight="600" text-anchor="start">Export passwords</text>
+<rect x="400" y="388" width="130" height="34" rx="8" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="465.0" y="410" font-size="14" fill="#1d2939" font-weight="600" text-anchor="middle">Download file</text>
+<circle cx="46" cy="508" r="18" fill="#d92d20"/>
+<text x="46" y="514" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="78" y="507" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Choose import.csv from the folder password-tidy.noindex</text>
+<text x="78" y="528" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">It is in your home folder. On a Mac, drag it from the folder Claude opened.</text>
+<circle cx="46" cy="568" r="18" fill="#d92d20"/>
+<text x="46" y="574" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="78" y="567" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Tell Claude: imported</text>
+<text x="78" y="588" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Do not delete any old passwords yet.</text>
+</svg>

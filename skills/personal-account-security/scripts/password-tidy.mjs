@@ -15,6 +15,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
 
 // Spotlight skips folders whose name ends in .noindex.
 const WORK = path.join(os.homedir(), 'password-tidy.noindex')
@@ -24,6 +25,9 @@ const AFTER = 'after.csv'
 const IMPORT = 'import.csv'
 const TODO = 'todo.txt'
 const STATE = 'decisions.json'
+const WINDOW = 'open-in-terminal.command'
+const SAVE_FOLDERS = ['Downloads', 'Desktop', 'Documents']
+const DAY = 24 * 60 * 60 * 1000
 
 export const TARGETS = {
   apple: {
@@ -32,8 +36,8 @@ export const TARGETS = {
     row: (e) => [e.title || e.host, e.url, e.username, e.password, e.notes, e.otp],
     keepsCodes: true,
     keepsApps: false,
-    exportSteps: 'Passwords app on a Mac: File > Export All Passwords to File.',
-    importSteps: 'Passwords app on a Mac: File > Import Passwords from File.',
+    exportSteps: 'Passwords app on a Mac: unlock it, then File > Export All Passwords to File > Export Passwords.',
+    importSteps: 'Passwords app on a Mac: File > Import Passwords from File > Choose File.',
   },
   google: {
     name: 'Google Password Manager',
@@ -321,6 +325,67 @@ function todoText(plan, target) {
   return lines.join('\n')
 }
 
+// The first row of a CSV file, without reading the logins below it.
+function readHeader(file) {
+  const fd = fs.openSync(file, 'r')
+  try {
+    const buffer = Buffer.alloc(4096)
+    const line = new TextDecoder().decode(buffer.subarray(0, fs.readSync(fd, buffer))).split(/\r?\n/, 1)[0]
+    return parseCsv(line)[0] ?? []
+  } catch (err) {
+    if (err instanceof Problem) return []
+    throw err
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
+// Apple's export has columns of its own (Safari has the same passwords). Chrome, Brave and Edge all write the Google ones.
+function looksLike(header, source) {
+  const isApple = header.join() === TARGETS.apple.header.join()
+  return ['apple', 'safari'].includes(source) ? isApple : !isApple && complete(detectColumns(header))
+}
+
+function findExports(home, source) {
+  const found = []
+  for (const name of SAVE_FOLDERS) {
+    const folder = path.join(home, name)
+    if (!fs.existsSync(folder)) continue
+    let files
+    try {
+      files = fs.readdirSync(folder)
+    } catch (err) {
+      if (['EPERM', 'EACCES'].includes(err.code)) throw new Problem(`No permission to look in ${name}. Allow it when the computer asks, or save the file in another of these folders: ${SAVE_FOLDERS.join(', ')}.`)
+      throw err
+    }
+    for (const f of files.filter((f) => /\.csv$/i.test(f))) {
+      const file = path.join(folder, f)
+      const stat = fs.lstatSync(file)
+      if (stat.isFile() && Date.now() - stat.mtimeMs < DAY && looksLike(readHeader(file), source)) found.push({ file, folder: name, time: stat.mtimeMs })
+    }
+  }
+  return found.sort((a, b) => b.time - a.time)
+}
+
+function moveFile(from, to) {
+  try {
+    fs.renameSync(from, to)
+  } catch (err) {
+    if (err.code !== 'EXDEV') throw err
+    fs.copyFileSync(from, to)
+    fs.rmSync(from)
+  }
+  fs.chmodSync(to, 0o600)
+}
+
+const quote = (text) => `'${text.replaceAll("'", "'\\''")}'`
+export const windowScript = (command) => `#!/bin/sh
+clear
+${quote(process.execPath)} ${quote(fileURLToPath(import.meta.url))} ${command}
+echo
+echo 'You can close this window and go back to Claude.'
+`
+
 function writePrivate(file, text) {
   const tmp = `${file}.tmp`
   fs.rmSync(tmp, { force: true })
@@ -512,14 +577,36 @@ export const commands = {
     if (!ws.has(STATE)) ws.save({ to, exports: '', decisions: {}, dead: [] })
     console.log(`Work folder: ${ws.folder}
 
-1. Export from ${target.name}, and save it in that folder as ${to}.csv.
+1. Export from ${target.name}, and save the file in Downloads under any name.
    ${target.exportSteps}
-2. Export every other place that holds passwords as CSV, one file each, named after it
-   (google.csv, firefox.csv, bitwarden.csv). Save them in that folder, not in Downloads.
-   Your own spreadsheet of passwords: save it as notes.csv, then run \`columns\`.
+   Then run \`collect --as ${to}\`, which moves it into the work folder.
+2. Do the same for every other place that holds passwords, one at a time:
+   \`collect --as google\`, \`collect --as firefox\`, \`collect --as bitwarden\`.
+   Your own spreadsheet of passwords: save it as CSV, run \`collect --as notes <file>\`, then \`columns\`.
 3. Run \`scan\`, then \`review\`, then \`finish\`, then \`verify\`. Run \`clean\` the same day.
 
 The export files are NOT encrypted. Any program on this computer could read them.`)
+  },
+
+  collect(ws, { as, file, replace, home = os.homedir() }) {
+    const { to } = ws.state()
+    if (![...KNOWN_SOURCES, 'after'].includes(as)) throw new Problem(`Say where the file is from: \`collect --as ${to}\`. Known names: ${KNOWN_SOURCES.join(', ')}, and after for the last check.`)
+    const name = `${as}.csv`
+    if (ws.has(name) && !replace) throw new Problem(`${name} is already in the work folder. To use a newer export instead, add --replace.`)
+    let found
+    if (file) {
+      if (!fs.existsSync(file) || !fs.lstatSync(file).isFile() || !/\.csv$/i.test(file)) throw new Problem('That is not a CSV file, or it is not there.')
+      if (as !== 'notes' && !looksLike(readHeader(file), as === 'after' ? to : as)) throw new Problem(`That file does not look like an export for ${name}.`)
+      found = [{ file }]
+    } else {
+      if (as === 'notes') throw new Problem('For your own spreadsheet, say which file: `collect --as notes <file>`.')
+      found = findExports(home, as === 'after' ? to : as)
+      if (!found.length) throw new Problem(`No new export for ${name} in ${SAVE_FOLDERS.join(', ')}. It was not saved, is older than a day, or is somewhere else.`)
+    }
+    moveFile(found[0].file, ws.file(name))
+    console.log(`Moved the ${file ? 'file' : `newest export from ${found[0].folder}`} into the work folder as ${name}.`)
+    const older = found.slice(1).map((f) => f.folder)
+    if (older.length) console.log(`${older.length} more like it still in ${[...new Set(older)].join(', ')}. They also hold passwords: collect them if they are from another place, or delete them.`)
   },
 
   async scan(ws, { checkDomains, showSites, lookup, names }) {
@@ -707,7 +794,7 @@ ${steps} steps by hand: ${names ? ws.file(TODO) : TODO}
       console.log(`\nSTOP: ${plan.undecided.length} logins are still undecided and are not in either file.
 Don't delete anything yet. Run \`review\`, then \`finish\` again.`)
     } else {
-      console.log(`3. Export from ${target.name} again, as ${AFTER} in the same folder.
+      console.log(`3. Export from ${target.name} again, and run \`collect --as after\`.
 4. Run \`verify\`.`)
     }
   },
@@ -741,7 +828,7 @@ and they are not in these files. Then run \`clean\`.`)
 
   async clean(ws, { ask, yes, names }) {
     const found = fs.existsSync(ws.folder)
-      ? [...ws.exports(), ...[AFTER, IMPORT, TODO, STATE].filter((f) => ws.has(f))].map((f) => ws.file(f))
+      ? [...ws.exports(), ...[AFTER, IMPORT, TODO, STATE, WINDOW].filter((f) => ws.has(f))].map((f) => ws.file(f))
       : []
     if (!found.length) return console.log('Nothing to delete.')
     if (names) console.log(`These files will be deleted for good:\n${found.map((f) => `  ${safe(f)}`).join('\n')}`)
@@ -757,6 +844,9 @@ const USAGE = `Usage: node password-tidy.mjs <command>
 
   start --to apple|google   make the work folder and show the export steps
   columns *                 say which column is which in your own spreadsheet
+  collect --as <source> [--replace] [file]
+                            move a new export from Downloads, Desktop or Documents
+                            into the work folder. Sources: apple, google, firefox, ... or after
   scan [--check-domains]    show what is there: groups, duplicates, conflicts, dead sites
   scan --show-sites         also list the sites it can't place, by name only
   review [--all] *          go through conflicts and dead sites, or every login
@@ -764,19 +854,38 @@ const USAGE = `Usage: node password-tidy.mjs <command>
   verify                    check that every password you kept arrived
   clean [--yes]             delete the exports and everything this tool wrote
 
-  * shows sites and usernames, so it runs only in your own terminal`
+  * shows sites and usernames, so it runs only in your own terminal.
+    On a Mac, --window opens a Terminal window for it`
 
-const FLAGS = { start: ['--to'], scan: ['--check-domains', '--show-sites'], review: ['--all'], clean: ['--yes'] }
+const flag = { type: 'boolean' }
+const FLAGS = {
+  start: { to: { type: 'string' } },
+  collect: { as: { type: 'string' }, replace: flag },
+  scan: { 'check-domains': flag, 'show-sites': flag },
+  columns: { window: flag },
+  review: { all: flag, window: flag },
+  clean: { yes: flag },
+}
+
+function readArgs(name, args) {
+  try {
+    const { values, positionals } = parseArgs({ args, options: FLAGS[name] ?? {}, allowPositionals: name === 'collect' })
+    return positionals.length > 1 ? null : { ...values, file: positionals[0] }
+  } catch {
+    return null
+  }
+}
 
 async function main([name, ...args]) {
-  const known = args.length === 0 || (FLAGS[name]?.includes(args[0]) && args.length === (name === 'start' ? 2 : 1))
-  if (!Object.hasOwn(commands, name ?? '') || !known) {
+  const options = Object.hasOwn(commands, name ?? '') ? readArgs(name, args) : null
+  if (!options) {
     console.log(USAGE)
     return name ? 2 : 0
   }
   const terminal = Boolean(process.stdin.isTTY && process.stdout.isTTY)
-  if (!terminal && (['review', 'columns'].includes(name) || (name === 'clean' && !args.length))) {
-    console.error(name === 'clean' ? 'Outside a terminal, `clean` needs --yes, after the user agreed.' : `\`${name}\` runs only in the user's own terminal.`)
+  const windowed = options.window && process.platform === 'darwin'
+  if (!terminal && ((['review', 'columns'].includes(name) && !windowed) || (name === 'clean' && !options.yes))) {
+    console.error(name === 'clean' ? 'Outside a terminal, `clean` needs --yes, after the user agreed.' : `\`${name}\` runs only in the user's own terminal. On a Mac, --window opens one.`)
     return 2
   }
   process.umask(0o077)
@@ -795,10 +904,18 @@ async function main([name, ...args]) {
     }
     return rl.question(question)
   }
-  const has = (flag) => args.includes(flag)
   try {
-    return (await commands[name](new Workspace(WORK), {
-      ask, names: terminal, to: args[1], checkDomains: has('--check-domains'), showSites: has('--show-sites'), all: has('--all'), yes: has('--yes'),
+    const ws = new Workspace(WORK)
+    if (windowed) {
+      ws.state()
+      writePrivate(ws.file(WINDOW), windowScript(options.all ? `${name} --all` : name))
+      fs.chmodSync(ws.file(WINDOW), 0o700)
+      open(ws.file(WINDOW))
+      console.log('Opened a Terminal window for the user. Its contents are not shown here.')
+      return 0
+    }
+    return (await commands[name](ws, {
+      ...options, ask, names: terminal, checkDomains: options['check-domains'], showSites: options['show-sites'],
     })) ?? 0
   } catch (err) {
     if (terminal && !(err instanceof Problem)) throw err
