@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/erezrokah/skills/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* Add personal-account-security skill ([#34](https://github.com/erezrokah/skills/issues/34)) ([4f2b9fe](https://github.com/erezrokah/skills/commit/4f2b9fee152a857c96b58a7d046fd22dfaab33f7))
+
+
+### Bug Fixes
+
+* Weigh impact as well as reachability when rating anti-artex code-audit findings ([#32](https://github.com/erezrokah/skills/issues/32)) ([af6d9e6](https://github.com/erezrokah/skills/commit/af6d9e6c90fbabec250cfeef6cd362927b17374f))
+
 ## [0.2.0](https://github.com/erezrokah/skills/compare/v0.1.0...v0.2.0) (2026-12-04)
 
 
