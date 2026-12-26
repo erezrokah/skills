@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, makeEntry, makePlan, parseCsv, siteUrl } from './password-tidy.mjs'
+import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl } from './password-tidy.mjs'
 
 const APPLE = `Title,URL,Username,Password,Notes,OTPAuth
 Same,https://same.example/,a@x.test,SECRET-same,,
@@ -39,7 +39,7 @@ async function run(name, options = {}) {
   const log = console.log
   console.log = (...args) => lines.push(args.join(' '))
   try {
-    await commands[name](ws, options)
+    await commands[name](ws, { names: true, ...options })
   } finally {
     console.log = log
   }
@@ -69,7 +69,7 @@ test('csv round trip and broken files', () => {
   write('google.csv', `${GOOGLE}broken,https://x.example/,u,SECRET,with,commas\n`)
   assert.throws(() => ws.load(), /entry 6 has 6 columns/)
   write('google.csv', 'colour,size\nred,1\n')
-  assert.throws(() => ws.load(), /doesn't look like/)
+  assert.throws(() => ws.load(), /can't tell which columns/)
   fs.writeFileSync(ws.file('google.csv'), Buffer.from([0xff, 0xfe, 0x41]))
   assert.throws(() => ws.load(), /UTF-8/)
 })
@@ -79,7 +79,7 @@ test('plan', () => {
   assert.deepEqual(refs(p.import), ['google:2'])
   assert.deepEqual(refs(p.delete), ['apple:2'])
   assert.deepEqual(refs(p.check), ['apple:5'])
-  assert.deepEqual(refs(p.apps), ['google:5'])
+  assert.deepEqual(refs(p.hand), ['google:5'])
   assert.deepEqual(p.undecided.map((g) => g.host), ['conflict.example'])
 })
 
@@ -89,7 +89,7 @@ test('every login is accounted for, into either manager', () => {
     const { entries } = ws.load()
     const p = plan()
     const id = (e) => JSON.stringify([e.host, e.user, e.password])
-    const covered = new Set([...entries.filter((e) => e.source === to), ...p.import, ...p.apps, ...p.undecided.flatMap((g) => g.entries)].map(id))
+    const covered = new Set([...entries.filter((e) => e.source === to), ...p.import, ...p.hand, ...p.undecided.flatMap((g) => g.entries)].map(id))
     assert.deepEqual(entries.filter((e) => !covered.has(id(e))), [])
   }
 })
@@ -97,7 +97,7 @@ test('every login is accounted for, into either manager', () => {
 test('into google: apps are imported and lost verification codes are listed', async () => {
   ws.save({ to: 'google', exports: '', decisions: {}, dead: [] })
   assert.deepEqual(refs(plan().codes), ['apple:3'])
-  assert.deepEqual(plan().apps, [])
+  assert.deepEqual(plan().hand, [])
   await run('finish')
   assert.equal(read('import.csv').split('\r\n')[0], 'name,url,username,password,note')
   assert.match(read('todo.txt'), /VERIFICATION CODE[^\n]+\(1\)\n {2}\[ \] dup\.example/)
@@ -118,7 +118,7 @@ test('review and finish', async () => {
   assert.match(await run('finish'), /STOP: 2/)
   const clipboard = fakeClipboard()
   const opened = []
-  await run('review', { ask: answers('o', 'c2', 'zz', 'k9', 'c0', 'k2', 'd', 'no', 'd', 'yes'), clipboard, browse: (u) => opened.push(u) })
+  await run('review', { ask: answers('x', 'o', 'c2', 'zz', 'k', 'k9', 'c0', 'k2', '', 'n', 'yes'), clipboard, browse: (u) => opened.push(u) })
   assert.deepEqual(clipboard.copied, ['SECRET-new', 'SECRET-new'])
   assert.deepEqual(opened, ['https://conflict.example/'])
   assert.doesNotMatch(await run('finish'), /STOP/)
@@ -133,7 +133,7 @@ test('review and finish', async () => {
 
 test('review without a safe clipboard never copies', async () => {
   const clipboard = fakeClipboard(false)
-  await run('review', { ask: answers('c1', 'k2'), clipboard, browse: () => {} })
+  await run('review', { ask: answers('c1', 'k2', '', 'l'), clipboard, browse: () => {} })
   assert.deepEqual(clipboard.copied, [])
   assert.equal(new Clipboard('', 'win32').available, false)
 })
@@ -208,7 +208,91 @@ test('clipboard on a private board', { skip: process.platform !== 'darwin' }, ()
   assert.equal(get(), 'undefined')
 })
 
-test('refuses pipes', () => {
+test('guided review: every login, in rounds, important first', async () => {
+  const many = Array.from({ length: 12 }, (_, i) => `s${i},https://s${i}.example/,bob,SECRET-${i},`).join('\n')
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', `name,url,username,password,note\n${many}\npp,https://www.paypal.com/,bob,SECRET-pp,\nmail,https://mail.example/,bob,SECRET-m,\n`)
+  const prompts = []
+  const list = ['k', 'x', 'n', '', 'l', 'k', 'k', 'k', 'k', 'k', 'k', 'q']
+  const out = await run('review', { all: true, clipboard: fakeClipboard(), ask: async (q) => (prompts.push(q), list.shift()) })
+  assert.match(out, /\[1\/14\] mail\.example[^]+\[2\/14\] paypal\.com/)
+  assert.match(out, /Round done\. 4 left/)
+  assert.match(out, /Safe to share: 9 decided now, 0 still/)
+  const p = plan()
+  assert.deepEqual(p.unsure.map((e) => e.host), ['paypal.com'])
+  assert.equal(p.close.length, 1)
+  assert.equal(p.import.length, 14, 'not recognized and not used logins are kept')
+  await run('finish')
+  assert.match(read('todo.txt'), /CLOSE THE ACCOUNT[^]+FIND OUT/)
+})
+
+test('groups', () => {
+  assert.equal(groupOf('login.yahoo.com'), 'Email')
+  assert.equal(groupOf('mybank.example'), 'Money')
+  assert.equal(groupOf('amazon.co.uk'), 'Shopping and travel')
+  assert.equal(groupOf('notpaypal.com'), 'Not sure')
+})
+
+test('own spreadsheet: columns are chosen by the user', async () => {
+  write('notes.csv', 'Where,Pass,Login\nNetflix,SECRET-n,bob\nshop.example,SECRET-s,bob\n')
+  assert.throws(() => ws.load(), /columns/)
+  const out = await run('columns', { ask: answers('y', '1', '3', '3', '2', '0') })
+  assert.match(out, /1: Where/)
+  const p = plan()
+  assert.ok(refs(p.import).includes('notes:2'))
+  assert.ok(refs(p.hand).includes('notes:1'))
+  fs.rmSync(ws.file('notes.csv'))
+  assert.match(await run('columns'), /every file are known/)
+})
+
+test('own spreadsheet without titles never shows the first login', async () => {
+  write('notes.csv', 'Netflix,bob,SECRET-n\n')
+  assert.match(await run('columns', { ask: answers('n', '1', '2', '3', '0') }), /3: 8 characters/)
+  assert.ok(refs(plan().hand).includes('notes:1'))
+})
+
+test('verify accepts a login added by hand only under a matching name', async () => {
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', 'name,url,username,password,note\napp,android://hash@com.shop.app/,bob,SECRET-app,\n')
+  const after = (host) => write('after.csv', `Title,URL,Username,Password,Notes,OTPAuth\nx,https://${host}/,bob,SECRET-app,,\n`)
+  after('other.example')
+  assert.match(await run('verify'), /NOT PASSED/)
+  after('shop.example')
+  assert.match(await run('verify'), /^Missing: 0[^]+PASSED/)
+})
+
+test('outside a terminal: counts only, errors included', () => {
   const script = fileURLToPath(new URL('./password-tidy.mjs', import.meta.url))
-  assert.equal(spawnSync(process.execPath, [script, 'scan'], { input: '' }).status, 2)
+  const home = path.join(root, 'home')
+  fs.mkdirSync(home)
+  const folder = path.join(home, 'password-tidy.noindex')
+  const call = (...args) => {
+    const done = spawnSync(process.execPath, [script, ...args], { input: '', encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } })
+    const text = done.stdout + done.stderr
+    assert.doesNotMatch(text, /SECRET|bob|x\.test|\.example|com\.shop|private-name/i, `${args}: ${text}`)
+    return { status: done.status, text }
+  }
+  // Made here so that the test does not wait for the Time Machine step of `start`.
+  fs.mkdirSync(folder)
+  const put = (name, text) => fs.writeFileSync(path.join(folder, name), text)
+  assert.equal(call('start', '--to', 'apple').status, 0)
+  assert.equal(call('scan').status, 1)
+  put('apple.csv', APPLE)
+  put('google.csv', GOOGLE)
+  put('private-name.csv', GOOGLE)
+  assert.match(call('scan').text, /Entries in another file: +5[^]+Must be decided in `review`: +1/)
+  assert.equal(call('finish').status, 0)
+  put('after.csv', APPLE)
+  assert.match(call('verify').text, /Missing: [1-9]\d*\. Undecided: 1\.\nNOT PASSED/)
+  for (const name of ['review', 'columns', 'clean']) assert.equal(call(name).status, 2)
+  for (const bad of ['Where,Pass,Login\nx.example,SECRET,bob\n', `${GOOGLE}x.example,SECRET,bob\n`, 'url,"bob SECRET']) {
+    put('private-name.csv', bad)
+    assert.equal(call('scan').status, 1)
+  }
+  put('private-name.csv', GOOGLE)
+  put('decisions.json', '{"to": "apple", "bob": x.example SECRET')
+  assert.match(call('scan').text, /Something went wrong/)
+  assert.equal(call('scan', 'bob').status, 2)
+  assert.match(call('clean', '--yes').text, /^Deleted 7 files/)
+  assert.ok(!fs.existsSync(folder))
 })

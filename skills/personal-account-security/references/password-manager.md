@@ -42,7 +42,9 @@ Ask how many passwords there are, roughly, and where. Never ask to see them.
 
 **When both places already hold passwords**, a plain import adds duplicates and does not replace old entries. Offer the cleanup in [password-cleanup.md](password-cleanup.md) instead.
 
-**From memory, paper, or a notes file:** there is nothing to import. Turn on the manager, and let it offer to save each password as the user signs in to each site over the next weeks. Start with Tier 1 and Tier 2 accounts today. When Track 3 replaces a password, the old written copy is obsolete and can be destroyed. A notes file or spreadsheet of passwords is deleted when its last entry has been moved.
+**From a spreadsheet or a long list in notes:** see "Passwords in personal notes" in [password-cleanup.md](password-cleanup.md).
+
+**From memory, paper, or a short note:** there is nothing to import. Turn on the manager, and let it offer to save each password as the user signs in to each site over the next weeks. Start with Tier 1 and Tier 2 accounts today. When Track 3 replaces a password, the old written copy is obsolete and can be destroyed. A notes file or spreadsheet of passwords is deleted when its last entry has been moved.
 
 ## 2.4: Confirm it works everywhere
 

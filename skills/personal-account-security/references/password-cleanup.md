@@ -1,14 +1,27 @@
 # Cleaning up passwords across managers
 
-For a user whose passwords are saved in more than one place, or with many duplicates and old entries. Part of Track 2 (one manager) and Track 3 (reused passwords). Offer it, do not push it: for a short list, the manager's own screens are enough.
+For a user whose passwords are saved in more than one place, in a spreadsheet of their own, or with many duplicates and old entries. Part of Track 2 (one manager) and Track 3 (reused passwords). Offer it, do not push it: for a short list, the manager's own screens are enough.
 
 Do this **before** replacing reused and compromised passwords, because it shortens that list. A Tier 1 or Tier 2 account with a compromised password does not wait for it.
 
-## The user runs it, not Claude
+## Who does what
 
-- The user runs every command here in their **own terminal app** (Terminal, Windows Terminal), not through Claude and not in a terminal panel that Claude can read. The output lists their sites and usernames.
-- Never open, list or search the work folder or an export file. Never run a password manager's command line tool while it is unlocked: many list and get commands can print the whole vault.
-- Ask only for the counts that `scan` shows, or the text of an error. If the user pastes entries, do not repeat them.
+Claude leads the whole cleanup. The user does only what shows a secret or changes an account.
+
+| Claude | The user |
+| --- | --- |
+| Checks for Node, and asks before installing it | Exports from each manager, and imports the result |
+| Runs `start`, `scan`, `finish` and `verify`, and explains the counts | Runs `review` and `columns` in their **own terminal app**: they show sites and usernames |
+| Asks one question before each next step | Edits and deletes entries in the password manager |
+| Runs `clean --yes` after a clear yes | Clears the old place, after a separate yes |
+
+When Claude runs the tool, it prints counts and fixed messages only. In a terminal it also shows names. So:
+
+- Run it only as a plain shell command. Never run it in a terminal panel or a pseudo-terminal, and never read the user's terminal.
+- Never open, list, search or copy the files in the work folder, the exports, or the user's notes, also not through a connected notes or file tool. Do not accept them in the conversation.
+- Never run a password manager's command line tool while it is unlocked: many list and get commands can print the whole vault.
+- If the user pastes entries, do not repeat them. An error without details: the user runs the same command in their terminal, and describes the problem without names.
+- If Claude has no shell on the user's own computer, give the commands one at a time, and ask for the counts.
 
 ## Which tool
 
@@ -32,41 +45,74 @@ Official command line tools, checked in the vendors' documentation in December 2
 
 ## The included tool
 
-[`scripts/password-tidy.mjs`](../scripts/password-tidy.mjs) is one Node file with no packages to install. It compares exports on the user's computer, and never prints a password or signs in anywhere. It writes an import file and a checklist: it cannot change a password manager by itself.
+[`scripts/password-tidy.mjs`](../scripts/password-tidy.mjs) is one Node file with no packages to install. It compares exports on the user's computer, and never prints a password, sends one anywhere or signs in. It writes an import file and a checklist: it cannot change a password manager by itself.
 
-**Node:** ask the user to run `node --version`. It needs version 22 or later. If it is missing, ask before suggesting to install it, and use only the official download at `https://nodejs.org` or a package manager the user already has. If they do not want it, do the cleanup by hand in the manager's own list.
+**Node:** run `node --version`. It needs version 22 or later. If it is missing, ask before installing it, and use only the official download at `https://nodejs.org` or a package manager the user already has. If they do not want it, do the cleanup by hand in the manager's own list.
 
-Tell the user first:
+## The guided flow
 
-- The exports are **unencrypted files with every password**. Do it in one sitting on their own computer, and delete them the same day.
-- Do not run it on a work or shared computer.
+Take one step at a time. Say in one line what it does, run it or hand it over, explain the result in plain words, and ask **one selectable question** before going on. `<path>` is the full path of the script.
 
-Give the commands with the full path to the script, one at a time:
+**1. Agree.** Ask which place they want to keep, and where else passwords are saved. Then say, before anything is exported: the exports are **unencrypted files with every password**, so do this on their own computer, not a work or shared one, and finish or delete them the same day. Ask: start now, or later?
 
-| Step | Command | What it does |
-| --- | --- | --- |
-| 1 | `node <path> start --to apple` (or `--to google`) | Makes the work folder in the home folder, and shows how to export. The files are named after their source: `apple.csv`, `google.csv`, `firefox.csv` |
-| 2 | `node <path> scan` | Counts duplicates, conflicts and missing entries. With `--check-domains` it also finds sites whose domain is gone: this shows the site names to their DNS provider, so let them choose |
-| 3 | `node <path> review` | One login at a time: open the site, try the passwords, keep one, or drop the login. Stop after one or two failed tries, to avoid a lockout |
-| 4 | `node <path> finish` | Writes `import.csv` and `todo.txt`. The user imports the file and works through the list, but deletes nothing yet |
-| 5 | `node <path> verify` | After a new export named `after.csv`: confirms that every kept password arrived |
-| 6 | `node <path> clean` | Deletes the exports and everything the tool wrote |
+**2. Start.** Run `node <path> start --to apple` (or `--to google`), and open the folder `password-tidy.noindex` in their home folder for them. Give the export steps one manager at a time. The files are named after their source: `apple.csv`, `google.csv`, `firefox.csv`. Ask: saved, or stuck?
 
-After step 2, compare the counts with what the apps show. If they are far apart, stop: the export was not read correctly.
+**3. Overview.** Run `node <path> scan`. **Most people do not remember what is in their list, so tell them, do not ask them.** Say it in a few sentences: how many logins, what they are for (email, money, shopping, not sure), how many duplicates were settled without a question, and how many need a decision. Ask: do the totals roughly match what the apps show? If not, stop, because an export was not read correctly.
+
+Offer `scan --check-domains` to find sites that no longer exist. It shows the site names to their DNS provider, so ask first.
+
+**4. Review.** Give the user `node <path> review` to run in their own terminal. It goes through conflicts and dead sites in rounds of ten, with email and money first, and saves every answer. Offer `review --all` to look at every login, also as a later step. Explain the answers first:
+
+- **I use this** - kept.
+- **I don't use this** - deleting a saved password does not close the account. The login is kept on a list of accounts to close, unless the account is already closed.
+- **I don't recognize it** - kept. A forgotten old login is normal and not a sign of a break-in. Suggest searching their email for the site's name.
+- **Decide later** - comes back next time.
+
+The last line is safe to share. Ask: finished, want a break, or stuck on one? For a break, say that the unencrypted exports are still on the computer, and offer `clean`, which also deletes their decisions.
+
+**5. Move.** Run `node <path> finish`. The user imports `import.csv` and works through `todo.txt`, which only they open. They delete nothing yet. Then they export again as `after.csv`. Ask: done, or did the import show an error?
+
+**6. Verify.** Run `node <path> verify`. If it did not pass, nothing is deleted: the user runs it in their terminal to see which logins are missing, fixes them, and exports again.
+
+**7. Clear the old place.** Only when all of these are true:
+
+- `verify` passed.
+- The user looked for **passkeys** in the old place. Google's "Delete all Google Password Manager data" also deletes the passkeys saved there. For each one, they create a new passkey in the main manager and test it first.
+- The user gives a separate yes to this step. Say that it may not be possible to undo it.
+
+The user clears it and turns off saving there (section 2.3 of [password-manager.md](password-manager.md)).
+
+**8. Clean.** Ask for a yes, then run `node <path> clean --yes`. Ask the user to check Downloads and the trash for other copies. The cleanup is finished only then. If they stop at any earlier step, remind them that the exports are still there.
+
+Good to know:
 
 - On Windows and Linux the tool does not copy passwords, because the clipboard can be kept in a history or synced. The user copies them from the manager.
 - Google Password Manager does not import verification codes. `todo.txt` lists the logins that need the code set up again.
-- "Domain is gone" does not mean that every other account is in use. The tool cannot find old accounts on sites that still exist.
+- The tool cannot see if an account on a working site is still open.
 
-## Before anything is deleted
+## Passwords in personal notes
 
-1. `verify` passed. Until then, delete nothing in either place.
-2. **Look for passkeys** in the place that will be cleared. Google's "Delete all Google Password Manager data" also deletes the passkeys saved there. For each passkey, create a new one in the main manager and test it first.
-3. The user deletes the old copies, and turns off saving there (section 2.3 of [password-manager.md](password-manager.md)).
-4. The user runs `clean`, then checks Downloads and the trash.
+Ask where the notes are and roughly how many logins they hold. Never ask to see them.
+
+| Where | What to do |
+| --- | --- |
+| Up to about 20 logins, in any form | Skip the tool. The user types them into the manager, important ones first |
+| A spreadsheet | The user saves it as a CSV file (UTF-8) named `notes.csv` in the work folder, and runs `node <path> columns` in their terminal to say which column is which. Then the guided flow above |
+| Free text (a notes app, a document, paper) | The tool does not read free text: it would have to guess which word is the password. Let the manager save each login as the user signs in, important ones first, or let the user put a long list into a spreadsheet on their own computer, not in an online one |
+
+A name without a web address, such as "Netflix", cannot be imported. It goes on the list of logins to add by hand.
+
+Before the notes are deleted:
+
+- **Look for what is not a login**: recovery codes, PINs, card numbers, answers to security questions, crypto recovery phrases. Never import those as logins, and never delete a note that still holds one. Backup codes: section 1.2 of [recovery.md](recovery.md).
+- `verify` passed, or the user opened each login they typed in, and the user gives a separate yes.
+- Deleting one copy is not enough: also the recently deleted folder or trash, the version history, shared copies, other synced devices, and printouts.
+
+Passwords from a note that was shared, or kept in an account without 2FA, may be known to others. Change those, starting with email, money and the manager's own account (Track 3), and turn on 2FA (Track 4).
 
 | Finding | Severity |
 | --- | --- |
 | Export files or the work folder still on disk after the cleanup | **HIGH** |
+| Recovery codes, PINs or a crypto recovery phrase in an unprotected or shared note | **HIGH** |
 | The same logins kept in two managers, with different passwords | **MEDIUM** |
 | Entries for sites that no longer exist | **LOW** |

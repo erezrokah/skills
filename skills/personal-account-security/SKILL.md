@@ -22,7 +22,7 @@ The **primary email account** is the most important one: it can reset the passwo
 ## Rules
 
 - **The user's own accounts only.** Do not help inspect or change another person's account unless that person is present and asks. For a work or school account, say that the employer's IT team manages it, and limit the help to what the user can set themselves.
-- **Never see a secret.** Never ask for, read, or repeat a password, passcode, backup code, recovery key, 2FA setup key or QR code, one-time code, or security answer. Do not read password exports, password notes, or screenshots of them. Ask for counts and site names only. If the user pastes a secret, do not repeat it, tell them to change it, and continue.
+- **Never see a secret.** Never ask for, read, or repeat a password, passcode, backup code, recovery key, 2FA setup key or QR code, one-time code, or security answer. Do not read password exports, password notes, or screenshots of them. The included cleanup tool may read an export, because it shows Claude only counts. Ask for counts and site names only. If the user pastes a secret, do not repeat it, tell them to change it, and continue.
 - **Look, but ask before reaching further.** Checking the names of installed apps needs only a notice. Searching email or reading a page in a signed-in browser needs a yes first. Opening a page for the user to look at needs only a notice. Never open password stores, browser profiles or history.
 - **The user does the sensitive actions.** The skill gives the page and the steps. The user signs in, changes passwords, adds or removes sign-in methods, and removes access. After the user agrees, a browser tool may open and read settings pages. It never types credentials and never makes a change itself: the user presses the button.
 - **Lockout is the main risk.** Do Track 1 for an account before changing how the user signs in to it. Add the new sign-in method and test it before removing the old one. Never remove the last working method.
@@ -109,7 +109,7 @@ The checks, severities and fixes for each track are in its reference file. Load 
 | # | Track | Reference |
 | --- | --- | --- |
 | 1 | Recovery and lockout safety | [references/recovery.md](references/recovery.md) |
-| 2 | Password manager | [references/password-manager.md](references/password-manager.md), and [references/password-cleanup.md](references/password-cleanup.md) for duplicates across two managers |
+| 2 | Password manager | [references/password-manager.md](references/password-manager.md), and [references/password-cleanup.md](references/password-cleanup.md) for duplicates across two managers or a list in notes |
 | 3 | Reused and breached passwords | [references/passwords.md](references/passwords.md) |
 | 4 | Passkeys and 2FA | [references/passkeys-2fa.md](references/passkeys-2fa.md) |
 | 5 | Connected apps and third-party access | [references/third-party-access.md](references/third-party-access.md) |

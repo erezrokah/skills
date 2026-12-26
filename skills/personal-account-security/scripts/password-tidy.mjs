@@ -2,6 +2,9 @@
 // Compares password manager exports on this computer. Built-in Node modules only.
 // Never prints a password. The only network use is `scan --check-domains`, which
 // looks up site names in DNS, and the pages the user opens during `review`.
+//
+// Outside a terminal the output has counts and fixed messages only, so that an AI
+// assistant can run it: no site names, usernames, file contents or raw errors.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { lookup as dnsLookup } from 'node:dns/promises'
@@ -15,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 // Spotlight skips folders whose name ends in .noindex.
 const WORK = path.join(os.homedir(), 'password-tidy.noindex')
 const CLEAR_AFTER = 45
+const ROUND = 10
 const AFTER = 'after.csv'
 const IMPORT = 'import.csv'
 const TODO = 'todo.txt'
@@ -48,9 +52,41 @@ const COLUMNS = {
   password: ['password', 'login_password'],
   notes: ['notes', 'note', 'extra'],
   otp: ['otpauth', 'login_totp', 'totp', 'otpurl', 'otpsecret'],
+  used: ['timelastused'],
 }
 
-export class Problem extends Error {}
+// Most important first. Only well-known names: everything else is "not sure".
+const GROUPS = {
+  Email: ['gmail.com', 'accounts.google.com', 'google.com', 'outlook.com', 'live.com', 'hotmail.com', 'yahoo.com', 'icloud.com', 'proton.me', 'fastmail.com', 'gmx.net', 'gmx.com', 'aol.com', 'zoho.com'],
+  'Platform or password manager': ['apple.com', 'microsoft.com', 'microsoftonline.com', '1password.com', 'bitwarden.com', 'dashlane.com', 'lastpass.com'],
+  Money: ['paypal.com', 'wise.com', 'revolut.com', 'stripe.com', 'coinbase.com', 'binance.com', 'kraken.com', 'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'capitalone.com', 'americanexpress.com', 'fidelity.com', 'schwab.com', 'vanguard.com', 'n26.com', 'monzo.com', 'venmo.com'],
+  'Storage and work': ['dropbox.com', 'github.com', 'gitlab.com', 'slack.com', 'zoom.us', 'notion.so', 'atlassian.com', 'atlassian.net', 'figma.com', 'canva.com', 'adobe.com', 'cloudflare.com', 'aws.amazon.com', 'openai.com', 'claude.ai'],
+  Social: ['facebook.com', 'instagram.com', 'x.com', 'twitter.com', 'linkedin.com', 'reddit.com', 'tiktok.com', 'pinterest.com', 'discord.com', 'snapchat.com', 'whatsapp.com', 'telegram.org'],
+  'Shopping and travel': ['amazon.com', 'ebay.com', 'etsy.com', 'aliexpress.com', 'ikea.com', 'walmart.com', 'target.com', 'booking.com', 'airbnb.com', 'uber.com', 'expedia.com', 'shein.com', 'temu.com'],
+  'Streaming and games': ['netflix.com', 'spotify.com', 'disneyplus.com', 'hulu.com', 'twitch.tv', 'steampowered.com', 'epicgames.com', 'playstation.com', 'nintendo.com', 'xbox.com'],
+}
+const NOT_SURE = 'Not sure'
+
+export function groupOf(host) {
+  for (const [name, sites] of Object.entries(GROUPS)) {
+    if (sites.some((site) => host === site || host.endsWith(`.${site}`))) return name
+  }
+  if (/(^|[.-])(web)?mail[.-]/.test(host)) return 'Email'
+  if (/bank|(^|\.)amazon\./.test(host)) return host.includes('bank') ? 'Money' : 'Shopping and travel'
+  return NOT_SURE
+}
+const rank = (host) => [...Object.keys(GROUPS), NOT_SURE].indexOf(groupOf(host))
+
+// `message` can name files and sites. `code` is what is shown outside a terminal.
+export class Problem extends Error {
+  constructor(message, code = message) {
+    super(message)
+    this.code = code
+  }
+}
+
+const KNOWN_SOURCES = ['apple', 'google', 'chrome', 'brave', 'edge', 'firefox', 'safari', 'bitwarden', '1password', 'dashlane', 'lastpass', 'keepassxc', 'protonpass', 'nordpass', 'notes']
+const publicSource = (name) => (KNOWN_SOURCES.includes(name.toLowerCase()) ? name.toLowerCase() : 'another file')
 
 // Site names and usernames come from websites, so drop terminal control codes.
 export const safe = (text) => text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '?')
@@ -106,7 +142,7 @@ const parseUrl = (url) => {
 }
 
 export function makeEntry(fields) {
-  const e = { title: '', url: '', username: '', password: '', notes: '', otp: '', ...fields }
+  const e = { title: '', url: '', username: '', password: '', notes: '', otp: '', used: '', ...fields }
   const host = (parseUrl(e.url)?.hostname ?? '').replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase()
   e.host = host ? host.replace(/^www\./, '') : e.title.trim().toLowerCase()
   e.isWeb = ['http', 'https', ''].includes(scheme(e.url))
@@ -116,29 +152,58 @@ export function makeEntry(fields) {
   return e
 }
 
-function readCsv(file, source) {
+function readRows(file) {
   let text
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file))
   } catch (err) {
-    if (err instanceof TypeError) throw new Problem(`${path.basename(file)} is not a UTF-8 file. Export it again.`)
+    if (err instanceof TypeError) throw new Problem(`${path.basename(file)} is not a UTF-8 file. Export it again.`, 'A file is not UTF-8. Export it again.')
     throw err
   }
-  const [header = [], ...rows] = parseCsv(text)
+  return parseCsv(text)
+}
+
+const detectColumns = (header) => {
   const names = header.map((h) => h.trim().toLowerCase())
-  const index = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(COLUMNS).map(([k, options]) => [k, options.map((o) => names.indexOf(o)).find((i) => i >= 0) ?? -1]),
   )
-  if (index.url < 0 || index.username < 0 || index.password < 0) {
-    throw new Problem(`${path.basename(file)} doesn't look like a password export (no URL, username and password columns).`)
+}
+const complete = (index) => index.url >= 0 && index.username >= 0 && index.password >= 0
+
+const lastUsed = (value) => {
+  const date = new Date(Number(value))
+  return /^\d{13}$/.test(value) && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 7) : ''
+}
+
+function readCsv(file, source, chosen) {
+  const rows = readRows(file)
+  const width = rows[0]?.length ?? 0
+  const index = chosen ? { ...Object.fromEntries(Object.keys(COLUMNS).map((k) => [k, -1])), ...chosen.index } : detectColumns(rows[0] ?? [])
+  const name = path.basename(file)
+  if (!complete(index)) {
+    throw new Problem(
+      `${name}: can't tell which columns hold the site, username and password. Run \`columns\` if this is your own list, or export it again.`,
+      `Can't tell the columns of a file (${publicSource(source)}). If it is the user's own list, they run \`columns\` in their terminal.`,
+    )
   }
-  return rows.map((row, i) => {
-    if (row.length !== header.length) {
-      throw new Problem(`${path.basename(file)}: entry ${i + 1} has ${row.length} columns instead of ${header.length}. Export it again.`)
+  const from = !chosen || chosen.header ? 1 : 0
+  return rows.slice(from).map((row, i) => {
+    if (row.length !== width) {
+      throw new Problem(
+        `${name}: entry ${i + 1} has ${row.length} columns instead of ${width}. Export it again.`,
+        `A file (${publicSource(source)}) has a broken row. Export it again.`,
+      )
     }
     const f = Object.fromEntries(Object.entries(index).map(([k, at]) => [k, at < 0 ? '' : row[at]]))
     // Bitwarden joins several addresses of one login with commas.
     f.url = f.url.split(/,(?=[a-z][a-z0-9+.-]*:\/\/)/i)[0]
+    // A personal list often has a name ("Netflix") where an export has an address.
+    if (chosen && !/^\S+\.\S+$/.test(f.url.trim())) {
+      f.title = f.url
+      f.url = ''
+    }
+    f.used = lastUsed(f.used)
     return makeEntry({ ...f, ref: `${source}:${i + 1}`, source })
   })
 }
@@ -167,14 +232,21 @@ const best = (entries) => {
 }
 const losesData = (e, kept) => Boolean((e.otp && e.otp !== kept.otp) || (e.notes && e.notes !== kept.notes))
 
+// An Android app login or a name without an address: an import can't place these.
+const byHand = (e, target) => (!e.isWeb && !target.keepsApps) || !e.url
+
 const chosenCandidate = (g, decision) => g.candidates.find((c) => c.some((e) => e.ref === decision.use))
 
-// Decisions: { use: ref }, 'drop' or 'reset'.
+// Decisions: { use: ref, flag?: 'close' | 'unsure' }, 'drop' or 'reset'.
 export function makePlan(groups, state) {
   const target = TARGETS[state.to]
-  const plan = { import: [], delete: [], update: [], reset: [], check: [], undecided: [], apps: [], codes: [] }
+  const plan = { import: [], delete: [], update: [], reset: [], check: [], undecided: [], hand: [], codes: [], close: [], unsure: [] }
   const dead = new Set(state.dead)
   const add = (e) => {
+    if (byHand(e, target)) {
+      plan.hand.push(e)
+      return
+    }
     plan.import.push(e)
     if (e.otp && !target.keepsCodes) plan.codes.push(e)
   }
@@ -189,6 +261,7 @@ export function makePlan(groups, state) {
       plan.undecided.push(g)
       continue
     }
+    if (decision?.flag) plan[decision.flag].push(g.entries[0])
     if (decision === 'reset') {
       plan.reset.push(g)
       if (!own.length) add(best(g.entries))
@@ -204,10 +277,6 @@ export function makePlan(groups, state) {
       plan.update.push(keep)
     } else {
       keep = best(chosen)
-      if (!keep.isWeb && !target.keepsApps) {
-        plan.apps.push(keep)
-        continue
-      }
       add(keep)
     }
     for (const e of g.entries) {
@@ -228,6 +297,12 @@ function expected(groups, state) {
   })
 }
 
+// Something added by hand gets a new address, so match it by name as well as by password.
+const words = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !['com', 'org', 'net', 'app', 'android', 'www'].includes(w))
+const arrived = (e, now, target) =>
+  now.some((n) => n.user === e.user && n.password === e.password &&
+    (n.host === e.host || (byHand(e, target) && words(e.host).some((w) => words(`${n.host} ${n.title}`).includes(w)))))
+
 function todoText(plan, target) {
   const lines = ['No passwords in this file, but it does list your sites and usernames.', '']
   const section = (title, rows) => {
@@ -238,7 +313,9 @@ function todoText(plan, target) {
   section('RESET on the site: no saved password worked', plan.reset.map((g) => g.entries[0].label))
   section('LOOK at both copies first: one has notes or a code the other lacks', plan.check.map((e) => `${e.label}  (${e.source} copy)`))
   section(`SET UP THE VERIFICATION CODE again: ${target.name} does not import it`, labels(plan.codes))
-  section('ADD BY HAND if you still use the app: saved for an Android app', labels(plan.apps))
+  section('ADD BY HAND: saved for an Android app, or without a web address. Keep the name in the title', labels(plan.hand))
+  section('CLOSE THE ACCOUNT on the site if you no longer use it, then delete the login', labels(plan.close))
+  section("FIND OUT what this is. Search your email for the site's name. The login is kept", labels(plan.unsure))
   section(`DELETE from ${target.name}. Keep any entry that shows a passkey`, labels(plan.delete))
   return lines.join('\n')
 }
@@ -268,16 +345,22 @@ export class Workspace {
     return fs.readdirSync(this.folder).filter((f) => /^[^.].*\.csv$/i.test(f) && ![AFTER, IMPORT].includes(f)).sort()
   }
 
+  state() {
+    if (!this.has(STATE)) throw new Problem('Run `start` first.')
+    return JSON.parse(fs.readFileSync(this.file(STATE), 'utf8'))
+  }
+
   load() {
-    const saved = this.has(STATE) ? JSON.parse(fs.readFileSync(this.file(STATE), 'utf8')) : null
-    if (!saved) throw new Problem('Run `start` first.')
+    const saved = this.state()
     const names = this.exports()
-    if (!names.includes(`${saved.to}.csv`)) throw new Problem(`Missing ${this.file(`${saved.to}.csv`)}. Run \`start\` for the export steps.`)
-    const digest = createHash('sha256')
+    if (!names.includes(`${saved.to}.csv`)) {
+      throw new Problem(`Missing ${this.file(`${saved.to}.csv`)}. Run \`start\` for the export steps.`, `Missing ${saved.to}.csv in the work folder.`)
+    }
+    const digest = createHash('sha256').update(JSON.stringify(saved.columns ?? {}))
     const rows = names.flatMap((name) => {
       fs.chmodSync(this.file(name), 0o600)
       digest.update(name).update('\0').update(createHash('sha256').update(fs.readFileSync(this.file(name))).digest())
-      return readCsv(this.file(name), name.replace(/\.csv$/i, ''))
+      return readCsv(this.file(name), name.replace(/\.csv$/i, ''), saved.columns?.[name])
     })
     const exportsId = digest.digest('hex')
     // An entry without a password may be a passkey, so never suggest changing it.
@@ -286,7 +369,7 @@ export class Workspace {
     if (saved.exports !== exportsId) {
       if (Object.keys(saved.decisions).length) console.log('The export files changed, so earlier decisions were dropped.')
       // Decisions point at row numbers, so they only hold for these exact files.
-      state = { to: saved.to, exports: exportsId, decisions: {}, dead: [] }
+      state = { to: saved.to, columns: saved.columns, exports: exportsId, decisions: {}, dead: [] }
     }
     return { entries, state, blank: rows.length - entries.length, groups: groupEntries(entries, state.to) }
   }
@@ -393,11 +476,16 @@ function open(target) {
   spawnSync(command, [...args, target], { stdio: 'ignore' })
 }
 
+function table(lines) {
+  const width = Math.max(...lines.map(([k]) => k.length)) + 2
+  console.log(lines.map(([k, v]) => `${`${k}:`.padEnd(width)}${v}`).join('\n'))
+}
+
 export const commands = {
   start(ws, { to }) {
     const target = TARGETS[to]
     if (!target) throw new Problem('Say where the passwords should end up: `start --to apple` or `start --to google`.')
-    if (ws.has(STATE) && JSON.parse(fs.readFileSync(ws.file(STATE), 'utf8')).to !== to) {
+    if (ws.has(STATE) && ws.state().to !== to) {
       throw new Problem('A cleanup into another manager is in progress. Run `clean` first.')
     }
     const isNew = !fs.existsSync(ws.folder)
@@ -415,12 +503,13 @@ export const commands = {
    ${target.exportSteps}
 2. Export every other place that holds passwords as CSV, one file each, named after it
    (google.csv, firefox.csv, bitwarden.csv). Save them in that folder, not in Downloads.
+   Your own spreadsheet of passwords: save it as notes.csv, then run \`columns\`.
 3. Run \`scan\`, then \`review\`, then \`finish\`, then \`verify\`. Run \`clean\` the same day.
 
 The export files are NOT encrypted. Any program on this computer could read them.`)
   },
 
-  async scan(ws, { checkDomains, lookup }) {
+  async scan(ws, { checkDomains, lookup, names }) {
     const { entries, state, blank, groups } = ws.load()
     if (checkDomains) {
       console.log("Looking up each site's domain (your DNS provider sees the site names)...")
@@ -430,43 +519,120 @@ The export files are NOT encrypted. Any program on this computer could read them
     ws.save(state)
     const plan = makePlan(groups, state)
     const target = TARGETS[state.to]
-    const lines = ws.exports().map((f) => f.replace(/\.csv$/i, '')).map((s) => [`Entries in ${safe(s)}`, entries.filter((e) => e.source === s).length])
-    lines.push(
+    const perSource = new Map(ws.exports().map((f) => [names ? safe(f.replace(/\.csv$/i, '')) : publicSource(f.replace(/\.csv$/i, '')), 0]))
+    for (const e of entries) {
+      const source = names ? safe(e.source) : publicSource(e.source)
+      perSource.set(source, perSource.get(source) + 1)
+    }
+    table([...perSource].map(([source, count]) => [`Entries in ${source}`, count]))
+    console.log('\nWhat the logins are for, by well-known site names:')
+    table([...Object.keys(GROUPS), NOT_SURE].map((name) => [name, groups.filter((g) => groupOf(g.host) === name).length]))
+    console.log('')
+    table([
       ['Separate logins', groups.length],
+      ['Exact duplicates, settled without asking', groups.reduce((n, g) => n + g.entries.length - g.candidates.length, 0)],
       ['Without a password (left alone)', blank],
       ['Different passwords for one login', groups.filter((g) => g.candidates.length > 1).length],
       ['Domain no longer exists', state.checkedDomains ? groups.filter((g) => state.dead.includes(g.host)).length : 'not checked (use --check-domains)'],
       [`To import into ${target.name}`, plan.import.length],
-      ['Android app logins to add by hand', plan.apps.length],
+      ['To add by hand', plan.hand.length],
       [`Extra copies in ${target.name} to delete`, plan.delete.length],
       ['Copies with extra notes or codes', plan.check.length],
-      ['Still to decide in `review`', plan.undecided.length],
-    )
-    const width = Math.max(...lines.map(([k]) => k.length)) + 2
-    console.log(`\n${lines.map(([k, v]) => `${`${k}:`.padEnd(width)}${v}`).join('\n')}`)
+      ['Must be decided in `review`', plan.undecided.length],
+    ])
   },
 
-  async review(ws, { ask, clipboard = new Clipboard(), browse = open }) {
+  async columns(ws, { ask }) {
+    const state = ws.state()
+    const files = ws.exports().filter((f) => !complete(detectColumns(readRows(ws.file(f))[0] ?? [])))
+    if (!files.length) return console.log('The columns of every file are known. Next: `scan`.')
+    for (const file of files) {
+      const rows = readRows(ws.file(file))
+      const width = rows[0]?.length ?? 0
+      if (width < 3) throw new Problem(`${file} needs separate columns for the site, the username and the password.`)
+      console.log(`\n${safe(file)}: ${rows.length} rows, ${width} columns.`)
+      const header = /^y/i.test((await ask('  Is the first row column titles, not a login? y/n > ')).trim())
+      // Without titles the first row is a login, so show its length and not its text.
+      rows[0].forEach((v, i) => console.log(`  ${i + 1}: ${header ? safe(v) || '(no title)' : `${v.length} characters in the first row`}`))
+      const index = {}
+      for (const [key, question] of [['url', 'site'], ['username', 'username'], ['password', 'password'], ['notes', 'notes, or 0 for none']]) {
+        for (;;) {
+          const n = Number((await ask(`  Which column is the ${question}? > `)).trim() || NaN)
+          if (key === 'notes' && n === 0) break
+          if (Number.isInteger(n) && n >= 1 && n <= width && !Object.values(index).includes(n - 1)) {
+            index[key] = n - 1
+            break
+          }
+          console.log(`  Type a column number from 1 to ${width} that is not used yet.`)
+        }
+      }
+      state.columns = { ...state.columns, [file]: { header, index } }
+      ws.save(state)
+    }
+    console.log('\nSaved. Next: `scan`.')
+  },
+
+  async review(ws, { ask, all = false, clipboard = new Clipboard(), browse = open }) {
     const { state, groups } = ws.load()
-    const todo = makePlan(groups, state).undecided
-    console.log(`${todo.length} to go. Quit any time, decisions are saved as you go.`)
+    const target = TARGETS[state.to]
+    const must = new Set(makePlan(groups, state).undecided.map((g) => g.key))
+    const todo = groups
+      .filter((g) => must.has(g.key) || (all && !state.decisions[g.key]))
+      .sort((a, b) => rank(a.host) - rank(b.host))
+    let decided = 0
+    const summary = () => {
+      clipboard.clear()
+      const left = makePlan(groups, state).undecided.length
+      console.log(`\nSafe to share: ${decided} decided now, ${left} still must be decided.`)
+      console.log(left ? 'Run `review` again to go on. The unencrypted exports stay on this computer until `clean`.' : 'Next: `finish`.')
+    }
+    console.log(`${todo.length} to look at, in rounds of ${ROUND}, most important first. Every answer is saved.`)
+    console.log("Nobody remembers every login. If you don't recognize one, say so: it is kept.")
     console.log("Sign in only on the real site, and stop after a failed try or two so you don't get locked out.")
     if (!clipboard.available) console.log('Copy the passwords to try from the manager named next to each one.')
-    const copyHelp = clipboard.available ? 'c1=copy 1  ' : ''
     for (const [n, g] of todo.entries()) {
-      console.log(`\n[${n + 1}/${todo.length}] ${g.entries[0].label}`)
-      if (state.dead.includes(g.host)) console.log("  This site's domain no longer exists.")
-      g.candidates.forEach((c, i) => console.log(`  password ${i + 1}: saved in ${[...new Set(c.map((e) => safe(e.source)))].join(', ')}`))
-      for (;;) {
-        const answer = (await ask(`  o=open site  ${copyHelp}k1=keep 1  r=none works  d=drop login  s=skip  q=quit > `)).trim().toLowerCase()
-        const [, action, number] = /^([ck])(\d+)$/.exec(answer) ?? []
-        const candidate = g.candidates[number - 1]
-        const decide = (decision) => {
-          state.decisions[g.key] = decision
-          ws.save(state)
+      if (n && n % ROUND === 0) {
+        console.log(`\nRound done. ${todo.length - n} left.`)
+        if ((await ask('  Enter=next round  q=stop here > ')).trim().toLowerCase() === 'q') return summary()
+      }
+      const conflict = g.candidates.length > 1
+      const decide = (decision) => {
+        state.decisions[g.key] = decision
+        ws.save(state)
+        decided++
+      }
+      const keep = async (candidate, flag) => {
+        decide({ use: candidate[0].ref, ...(flag && { flag }) })
+        if (candidate[0].source !== state.to && g.entries.some((e) => e.source === state.to)) {
+          if (clipboard.available) clipboard.copy(candidate[0].password)
+          console.log(`  ${clipboard.available ? 'Copied. ' : ''}Update this one in ${target.name} now: the import can't replace it.`)
+          // The end of the review clears the clipboard, so wait until it is pasted.
+          await ask('  Press Enter when that is done > ')
         }
-        if (answer === 'q') return clipboard.clear()
-        if (answer === 's') break
+      }
+      console.log(`\n[${n + 1}/${todo.length}] ${g.entries[0].label}   (${groupOf(g.host).toLowerCase()})`)
+      if (state.dead.includes(g.host)) console.log("  This site's domain no longer exists.")
+      g.candidates.forEach((c, i) => {
+        const used = c.map((e) => e.used).sort().at(-1)
+        console.log(`  password ${i + 1}: saved in ${[...new Set(c.map((e) => safe(e.source)))].join(', ')}${used ? `, last used ${used}` : ''}`)
+      })
+      const choices = [
+        conflict ? 'k1, k2=use it, and keep that password' : 'k=I use this',
+        "n=I don't use this",
+        "x=I don't recognize it",
+        'l=decide later',
+        ...(conflict ? ['r=no password works'] : []),
+        'o=open the site',
+        ...(clipboard.available ? ['c1=copy password 1'] : []),
+        'q=stop',
+      ]
+      console.log(`  ${choices.join('   ')}`)
+      for (;;) {
+        const answer = (await ask('  > ')).trim().toLowerCase()
+        const [, action, number] = /^([ck])(\d+)$/.exec(answer === 'k' && !conflict ? 'k1' : answer) ?? []
+        const candidate = g.candidates[number - 1]
+        if (answer === 'q') return summary()
+        if (answer === 'l') break
         if (answer === 'o') {
           const url = g.entries.map(siteUrl).find(Boolean)
           if (url) browse(url)
@@ -475,34 +641,46 @@ The export files are NOT encrypted. Any program on this computer could read them
           clipboard.copy(candidate[0].password)
           console.log(`  Copied. The clipboard clears in ${CLEAR_AFTER} seconds.`)
         } else if (action === 'k' && candidate) {
-          decide({ use: candidate[0].ref })
-          if (candidate[0].source !== state.to && g.entries.some((e) => e.source === state.to)) {
-            if (clipboard.available) clipboard.copy(candidate[0].password)
-            console.log(`  ${clipboard.available ? 'Copied. ' : ''}Update this one in ${TARGETS[state.to].name} now: the import can't replace it.`)
-          }
+          await keep(candidate)
           break
-        } else if (answer === 'r') {
+        } else if (answer === 'r' && conflict) {
           decide('reset')
           break
-        } else if (answer === 'd') {
-          if ((await ask('  Drop every saved password for this login? Type yes > ')).trim().toLowerCase() === 'yes') {
+        } else if (answer === 'x') {
+          if (!conflict) {
+            await keep(g.candidates[0], 'unsure')
+            console.log("  Kept. Try searching your email for the site's name.")
+            break
+          }
+          console.log("  Nothing is deleted. Open the site or search your email for its name. Then choose, or type l for later.")
+        } else if (answer === 'n') {
+          console.log('  Deleting a saved password does not close the account or delete your data there.')
+          const gone = (await ask('  Is the account already closed, or the site gone? Type yes to drop the login, or Enter to keep it > ')).trim().toLowerCase()
+          if (gone === 'yes') {
             decide('drop')
             break
           }
+          if (!conflict) {
+            await keep(g.candidates[0], 'close')
+            console.log('  Kept, and added to your list of accounts to close.')
+            break
+          }
+          console.log('  Kept. You need the right password to close it, so choose one, or type l for later.')
         } else console.log("  Didn't understand that.")
       }
     }
-    console.log("\nThat's the end of the list. Skipped ones come back next time. Next: `finish`.")
+    summary()
   },
 
-  finish(ws) {
+  finish(ws, { names } = {}) {
     const { state, groups } = ws.load()
     const target = TARGETS[state.to]
     const plan = makePlan(groups, state)
     writePrivate(ws.file(IMPORT), formatCsv([target.header, ...plan.import.map(target.row)]))
     writePrivate(ws.file(TODO), todoText(plan, target))
-    console.log(`${plan.import.length} logins to import: ${ws.file(IMPORT)}
-Steps by hand: ${ws.file(TODO)}
+    const steps = ['update', 'reset', 'check', 'codes', 'hand', 'close', 'unsure', 'delete'].reduce((n, k) => n + plan[k].length, 0)
+    console.log(`${plan.import.length} logins to import: ${names ? ws.file(IMPORT) : IMPORT}
+${steps} steps by hand: ${names ? ws.file(TODO) : TODO}
 
 1. ${target.importSteps} Choose ${IMPORT}.
 2. Work through ${TODO}, but delete nothing until \`verify\` passes.`)
@@ -515,60 +693,70 @@ Don't delete anything yet. Run \`review\`, then \`finish\` again.`)
     }
   },
 
-  verify(ws) {
+  verify(ws, { names } = {}) {
     const { state, groups } = ws.load()
     const target = TARGETS[state.to]
-    if (!ws.has(AFTER)) throw new Problem(`Export from ${target.name} again, and save the file as ${ws.file(AFTER)}`)
+    if (!ws.has(AFTER)) {
+      throw new Problem(`Export from ${target.name} again, and save the file as ${ws.file(AFTER)}`, `Missing ${AFTER}: a new export from ${target.name}.`)
+    }
     fs.chmodSync(ws.file(AFTER), 0o600)
-    const id = (e) => JSON.stringify([e.host, e.user, e.password])
-    const now = new Set(readCsv(ws.file(AFTER), 'after').map(id))
-    const lost = expected(groups, state).filter((e) => !now.has(id(e)))
+    const now = readCsv(ws.file(AFTER), 'after').filter((e) => e.password)
+    const lost = expected(groups, state).filter((e) => !arrived(e, now, target))
     const { undecided } = makePlan(groups, state)
-    for (const e of lost) console.log(`  MISSING:    ${e.label}  (from ${safe(e.source)})`)
-    for (const g of undecided) console.log(`  UNDECIDED:  ${g.entries[0].label}`)
+    if (names) {
+      for (const e of lost) console.log(`  MISSING:    ${e.label}  (from ${safe(e.source)})`)
+      for (const g of undecided) console.log(`  UNDECIDED:  ${g.entries[0].label}`)
+    }
+    console.log(`Missing: ${lost.length}. Undecided: ${undecided.length}.`)
     if (lost.length || undecided.length) {
-      console.log(`\nDon't delete anything yet.
-An entry you changed or removed on purpose since the first export also shows up here.`)
+      console.log(`NOT PASSED. Don't delete anything yet.
+An entry you changed or removed on purpose since the first export also counts as missing.
+One you added by hand counts as found when its site or title has the name from the list.`)
+      if (!names) console.log('Run `verify` in your own terminal to see which ones.')
       return 1
     }
-    console.log(`${target.name} has every password you decided to keep.
+    console.log(`PASSED. ${target.name} has every password you decided to keep.
 Before you clear the other places, check each one for passkeys: clearing can delete those too,
 and they are not in these files. Then run \`clean\`.`)
   },
 
-  async clean(ws, { ask }) {
+  async clean(ws, { ask, yes, names }) {
     const found = fs.existsSync(ws.folder)
       ? [...ws.exports(), ...[AFTER, IMPORT, TODO, STATE].filter((f) => ws.has(f))].map((f) => ws.file(f))
       : []
     if (!found.length) return console.log('Nothing to delete.')
-    console.log(`These files will be deleted for good:\n${found.map((f) => `  ${safe(f)}`).join('\n')}`)
-    if ((await ask('Import finished and checked? Type delete > ')).trim().toLowerCase() !== 'delete') return console.log('Nothing deleted.')
+    if (names) console.log(`These files will be deleted for good:\n${found.map((f) => `  ${safe(f)}`).join('\n')}`)
+    if (!yes && (await ask('Import finished and checked? Type delete > ')).trim().toLowerCase() !== 'delete') return console.log('Nothing deleted.')
     found.forEach((f) => fs.rmSync(f))
-    console.log('Deleted. Also check Downloads and the trash for other copies of the exports.')
+    console.log(`Deleted ${found.length} files. Also check Downloads and the trash for other copies of the exports.`)
     if (fs.readdirSync(ws.folder).every((f) => f === '.DS_Store')) fs.rmSync(ws.folder, { recursive: true })
-    else console.log(`Other files are still in ${ws.folder}.`)
+    else console.log(names ? `Other files are still in ${ws.folder}.` : 'Other files are still in the work folder.')
   },
 }
 
 const USAGE = `Usage: node password-tidy.mjs <command>
 
   start --to apple|google   make the work folder and show the export steps
-  scan [--check-domains]    count duplicates, conflicts and dead sites
-  review                    decide conflicts one by one
+  columns *                 say which column is which in your own spreadsheet
+  scan [--check-domains]    show what is there: groups, duplicates, conflicts, dead sites
+  review [--all] *          go through conflicts and dead sites, or every login
   finish                    write the import file and a to-do list
   verify                    check that every password you kept arrived
-  clean                     delete the exports and everything this tool wrote`
+  clean [--yes]             delete the exports and everything this tool wrote
+
+  * shows sites and usernames, so it runs only in your own terminal`
+
+const FLAGS = { start: ['--to'], scan: ['--check-domains'], review: ['--all'], clean: ['--yes'] }
 
 async function main([name, ...args]) {
-  const flags = { start: ['--to'], scan: ['--check-domains'] }[name] ?? []
-  const known = args.length === 0 || (flags.includes(args[0]) && args.length === (name === 'start' ? 2 : 1))
+  const known = args.length === 0 || (FLAGS[name]?.includes(args[0]) && args.length === (name === 'start' ? 2 : 1))
   if (!Object.hasOwn(commands, name ?? '') || !known) {
     console.log(USAGE)
     return name ? 2 : 0
   }
-  // The output names sites and accounts, so keep it out of logs, pipes and AI tools.
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    console.error('Run this yourself in a terminal window.')
+  const terminal = Boolean(process.stdin.isTTY && process.stdout.isTTY)
+  if (!terminal && (['review', 'columns'].includes(name) || (name === 'clean' && !args.length))) {
+    console.error(name === 'clean' ? 'Outside a terminal, `clean` needs --yes, after the user agreed.' : `\`${name}\` runs only in the user's own terminal.`)
     return 2
   }
   process.umask(0o077)
@@ -587,11 +775,16 @@ async function main([name, ...args]) {
     }
     return rl.question(question)
   }
+  const has = (flag) => args.includes(flag)
   try {
-    return (await commands[name](new Workspace(WORK), { ask, to: args[1], checkDomains: args.includes('--check-domains') })) ?? 0
+    return (await commands[name](new Workspace(WORK), {
+      ask, names: terminal, to: args[1], checkDomains: has('--check-domains'), all: has('--all'), yes: has('--yes'),
+    })) ?? 0
   } catch (err) {
-    if (!(err instanceof Problem)) throw err
-    console.error(err.message)
+    if (terminal && !(err instanceof Problem)) throw err
+    // Other errors can quote file contents or names.
+    if (err instanceof Problem) console.error(terminal ? err.message : err.code)
+    else console.error('Something went wrong. Run the same command in your own terminal to see the details.')
     return 1
   } finally {
     rl?.removeAllListeners('close')
