@@ -20,32 +20,33 @@ Audit and secure a person's own accounts (Google, Apple, Microsoft, email, banki
 
 #### Share it with family and friends
 
-They can paste this prompt into Claude or ChatGPT, without installing the skill. It asks for their language first. In a desktop app that can run commands (the Code tab in Claude, Codex in ChatGPT), it can also check the computer and run the password cleanup tool. Elsewhere it needs web access, and guides them with questions only.
+Send them this prompt. They paste it into Claude or ChatGPT, in any language, without installing anything:
 
 ```text
-Help me check and secure my personal accounts (email, Apple or Google, banking, social media, passwords).
-
-First, ask me only this, and wait for my answer: "Which language do you prefer? / באיזו שפה נוח לך? / ¿Qué idioma prefieres? / ما اللغة التي تفضلها؟ / На каком языке вам удобнее?" Then use my language for everything you write to me. The guide is in English, so translate it for me. Write the names of buttons and menus as they appear on my screen, and ask me if you're not sure which language that is.
-
-Use the "personal-account-security" guide. It's free and public, and someone I know shared it with me.
-
-How to get the guide:
-1. If you can run commands on my computer, download https://github.com/erezrokah/skills into a new temporary folder, and read skills/personal-account-security/SKILL.md there. If you need my permission for this, ask me.
-2. If you can't, open https://raw.githubusercontent.com/erezrokah/skills/main/skills/personal-account-security/SKILL.md on the web. The files it links to are at the same address, under references/. If you only get a shortened version, go on, and open the file for each step again when we reach it.
-3. If neither works, tell me and stop. Don't make up your own version.
-
-Read the start file before you answer, and follow it in this conversation. If a part needs something you can't do here, skip that part and guide me with questions instead.
-
-How I'd like to work:
-- I'm not technical. Use simple words, and give me one step at a time.
-- Check everything first, without changing anything. Then show me one list with the most important problems at the top, and we fix them together.
-- Never ask me for a password, a code or a recovery key. If I paste one by mistake, tell me to change it.
-- Ask me before you look at my email, my browser or my files. I press the buttons that change something.
-- Warn me before any step that could lock me out of an account.
-- The password cleanup tool has a page and pictures in English only. If that's not my language, let me decide in our conversation instead, and explain the pictures.
-
-Start now with the language question. After my answer, get the guide and ask me your first questions.
+Help me check and secure my personal accounts. Open https://github.com/erezrokah/skills#share-it-with-family-and-friends and follow the "Instructions for the AI" there.
 ```
+
+It works best on their own computer, in a desktop app that can run commands: the Code tab in Claude, or Codex in ChatGPT. There it can also check the computer and run the password cleanup tool. Elsewhere it needs web access, and guides them with questions only. They should never type a password or a code into the chat.
+
+##### Instructions for the AI
+
+The person who sent you here wants help to check and secure their own personal accounts (email, Apple or Google, banking, social media, passwords). They are probably not technical.
+
+1. **Ask for their language first.** Send only this, and wait for the answer: "Which language do you prefer? / באיזו שפה נוח לך? / ¿Qué idioma prefieres? / ما اللغة التي تفضلها؟ / На каком языке вам удобнее?" Then write everything in that language. The guide is in English, so translate it. Write the names of buttons and menus as they appear on their screen, and ask if you are not sure which language that is.
+2. **Get the guide**, the `personal-account-security` skill in this repository:
+   - If you can run commands on their computer, download `https://github.com/erezrokah/skills` into a new temporary folder, and read `skills/personal-account-security/SKILL.md` there. Ask for permission if you need it.
+   - If you can't, open `https://raw.githubusercontent.com/erezrokah/skills/main/skills/personal-account-security/SKILL.md`. The files it links to are at the same address, under `references/`. If you only get a shortened version, go on, and open the file for each step again when you reach it.
+   - If neither works, say so and stop. Do not make up your own version.
+3. **Read the start file before you go on, and follow it** in the conversation. Skip a part that needs something you can't do, and guide them with questions instead. Then ask the first questions.
+
+How to work with them:
+
+- Use simple words, and give one step at a time.
+- Check everything first, without changing anything. Then show one list with the most important problems at the top, and fix them together.
+- Never ask for a password, a code or a recovery key. If they paste one by mistake, tell them to change it.
+- Ask before you look at their email, browser or files. They press the buttons that change something.
+- Warn them before any step that could lock them out of an account.
+- The password cleanup tool has a page and pictures in English only. If that is not their language, let them decide in the conversation instead, and explain the pictures.
 
 ### post-quantum-readiness
 
