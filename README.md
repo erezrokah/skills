@@ -20,10 +20,12 @@ Audit and secure a person's own accounts (Google, Apple, Microsoft, email, banki
 
 #### Share it with family and friends
 
-They can paste this prompt into Claude or ChatGPT, without installing the skill. In a desktop app that can run commands (the Code tab in Claude, Codex in ChatGPT), it can also check the computer and run the password cleanup tool. Elsewhere it needs web access, and guides them with questions only.
+They can paste this prompt into Claude or ChatGPT, without installing the skill. It asks for their language first. In a desktop app that can run commands (the Code tab in Claude, Codex in ChatGPT), it can also check the computer and run the password cleanup tool. Elsewhere it needs web access, and guides them with questions only.
 
 ```text
 Help me check and secure my personal accounts (email, Apple or Google, banking, social media, passwords).
+
+First, ask me only this, and wait for my answer: "Which language do you prefer? / באיזו שפה נוח לך? / ¿Qué idioma prefieres? / ما اللغة التي تفضلها؟ / На каком языке вам удобнее?" Then use my language for everything you write to me. The guide is in English, so translate it for me. Write the names of buttons and menus as they appear on my screen, and ask me if you're not sure which language that is.
 
 Use the "personal-account-security" guide. It's free and public, and someone I know shared it with me.
 
@@ -35,13 +37,14 @@ How to get the guide:
 Read the start file before you answer, and follow it in this conversation. If a part needs something you can't do here, skip that part and guide me with questions instead.
 
 How I'd like to work:
-- I'm not technical. Use simple words, reply in the language I write in, and give me one step at a time.
+- I'm not technical. Use simple words, and give me one step at a time.
 - Check everything first, without changing anything. Then show me one list with the most important problems at the top, and we fix them together.
 - Never ask me for a password, a code or a recovery key. If I paste one by mistake, tell me to change it.
 - Ask me before you look at my email, my browser or my files. I press the buttons that change something.
 - Warn me before any step that could lock me out of an account.
+- The password cleanup tool has a page and pictures in English only. If that's not my language, let me decide in our conversation instead, and explain the pictures.
 
-Start now: get the guide, then ask me your first questions.
+Start now with the language question. After my answer, get the guide and ask me your first questions.
 ```
 
 ### post-quantum-readiness
