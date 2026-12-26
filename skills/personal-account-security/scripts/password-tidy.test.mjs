@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { Clipboard, Problem, Workspace, brandOf, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl, unsureSites, windowScript } from './password-tidy.mjs'
+import { Problem, Workspace, brandOf, canCopy, commands, copySecret, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, servePage, siteUrl, unsureSites } from './password-tidy.mjs'
 
 const APPLE = `Title,URL,Username,Password,Notes,OTPAuth
 Same,https://same.example/,a@x.test,SECRET-same,,
@@ -49,7 +50,9 @@ async function run(name, options = {}) {
 }
 
 const answers = (...list) => async () => list.shift()
-const fakeClipboard = (available = true) => ({ available, copied: [], copy(t) { this.copied.push(t) }, clear() {} })
+const decide = (...args) => run('decide', { args: args.filter((a) => a !== '--yes'), yes: args.includes('--yes') })
+const numberOf = (host) => String(ws.load().groups.find((g) => g.host === host).number)
+const json = async (name, options) => JSON.parse(await run(name, { names: false, showSites: true, ...options }))
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'tidy-'))
@@ -100,7 +103,8 @@ test('into google: apps are imported and lost verification codes are listed', as
   assert.deepEqual(plan().hand, [])
   await run('finish')
   assert.equal(read('import.csv').split('\r\n')[0], 'name,url,username,password,note')
-  assert.match(read('todo.txt'), /VERIFICATION CODE[^\n]+\(1\)\n {2}\[ \] dup\.example/)
+  await run('scan')
+  assert.ok((await json('steps')).steps.some((s) => s.site === 'dup.example' && /verification code/.test(s.do)))
 })
 
 test('reads bitwarden and firefox columns', () => {
@@ -109,33 +113,6 @@ test('reads bitwarden and firefox columns', () => {
   assert.deepEqual(refs(plan().import), ['bitwarden:1', 'firefox:1', 'google:2'])
   assert.equal(plan().import[0].url, 'https://b.example')
   assert.equal(ws.load().blank, 1)
-})
-
-test('review and finish', async () => {
-  const { state } = ws.load()
-  state.dead = ['dead.example']
-  ws.save(state)
-  assert.match(await run('finish'), /STOP: 2/)
-  const clipboard = fakeClipboard()
-  const opened = []
-  await run('review', { ask: answers('x', 'o', 'c2', 'zz', 'k', 'k9', 'c0', 'k2', '', 'n', 'yes'), clipboard, browse: (u) => opened.push(u) })
-  assert.deepEqual(clipboard.copied, ['SECRET-new', 'SECRET-new'])
-  assert.deepEqual(opened, ['https://conflict.example/'])
-  assert.doesNotMatch(await run('finish'), /STOP/)
-  assert.deepEqual(refs(plan().update), ['apple:6'])
-  assert.deepEqual(refs(plan().delete).sort(), ['apple:2', 'apple:7'])
-  for (const f of ['todo.txt', 'decisions.json']) assert.doesNotMatch(read(f), /SECRET/)
-  if (process.platform !== 'win32') {
-    for (const f of fs.readdirSync(ws.folder)) assert.equal(fs.statSync(ws.file(f)).mode & 0o777, 0o600, f)
-  }
-  assert.deepEqual(parseCsv(read('import.csv')).slice(1).map((r) => r[3]), ['SECRET-"q",é'])
-})
-
-test('review without a safe clipboard never copies', async () => {
-  const clipboard = fakeClipboard(false)
-  await run('review', { ask: answers('c1', 'k2', '', 'l'), clipboard, browse: () => {} })
-  assert.deepEqual(clipboard.copied, [])
-  assert.equal(new Clipboard('', 'win32').available, false)
 })
 
 test('a changed export drops decisions', async () => {
@@ -217,12 +194,6 @@ test('collect finds a new export by its columns and moves it', async () => {
   assert.ok(fs.existsSync(path.join(home, 'Downloads/budget.csv')))
 })
 
-test('the window script quotes its paths', { skip: process.platform === 'win32' }, () => {
-  const text = windowScript('review --all')
-  assert.match(text, /^'[^\n]+' '[^\n]+password-tidy\.mjs' review --all$/m)
-  assert.equal(spawnSync('/bin/sh', ['-n'], { input: text }).status, 0)
-})
-
 test('clean', async () => {
   await run('clean', { ask: answers('no') })
   assert.ok(ws.has('apple.csv'))
@@ -235,34 +206,6 @@ test('control codes and odd urls', () => {
   for (const url of ['file:///etc/passwd', 'javascript://x.example/', 'https://[bad', '']) {
     for (const title of ['t', 'dotted.title']) assert.equal(siteUrl(makeEntry({ url, title })), null)
   }
-})
-
-test('clipboard on a private board', { skip: process.platform !== 'darwin' }, () => {
-  const clipboard = new Clipboard('password-tidy-test')
-  const code = "ObjC.import('AppKit'); const p=$.NSPasteboard.pasteboardWithName('password-tidy-test'); String(ObjC.unwrap(p.stringForType('public.utf8-plain-text')))"
-  const get = () => spawnSync('osascript', ['-l', 'JavaScript', '-e', code], { encoding: 'utf8' }).stdout.trim()
-  clipboard.copy('fake é')
-  assert.equal(get(), 'fake é')
-  clipboard.clear()
-  assert.equal(get(), 'undefined')
-})
-
-test('guided review: every login, in rounds, important first', async () => {
-  const many = Array.from({ length: 12 }, (_, i) => `s${i},https://s${i}.example/,bob,SECRET-${i},`).join('\n')
-  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
-  write('google.csv', `name,url,username,password,note\n${many}\npp,https://www.paypal.com/,bob,SECRET-pp,\nmail,https://mail.example/,bob,SECRET-m,\n`)
-  const prompts = []
-  const list = ['k', 'x', 'n', '', 'l', 'k', 'k', 'k', 'k', 'k', 'k', 'q']
-  const out = await run('review', { all: true, clipboard: fakeClipboard(), ask: async (q) => (prompts.push(q), list.shift()) })
-  assert.match(out, /\[1\/14\] mail\.example[^]+\[2\/14\] paypal\.com/)
-  assert.match(out, /Round done\. 4 left/)
-  assert.match(out, /Safe to share: 9 decided now, 0 still/)
-  const p = plan()
-  assert.deepEqual(p.unsure.map((e) => e.host), ['paypal.com'])
-  assert.equal(p.close.length, 1)
-  assert.equal(p.import.length, 14, 'not recognized and not used logins are kept')
-  await run('finish')
-  assert.match(read('todo.txt'), /CLOSE THE ACCOUNT[^]+FIND OUT/)
 })
 
 test('groups', () => {
@@ -279,52 +222,17 @@ test('site names: only on request, and never one that could show who the user is
   ]
   write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
   write('google.csv', `name,url,username,password,note\n${urls.map((u, i) => `private title ${i},${u},${i % 2 ? 'carol' : 'Carol@carol-home.example'},SECRET-${i},private note`).join('\n')}\n`)
-  assert.deepEqual(unsureSites(ws.load().groups), { sites: ['clinic.example', 'forum.example'], hidden: 7 })
+  assert.deepEqual(unsureSites(ws.load().groups), { sites: ['clinic.example', 'com.shop.app', 'forum.example'], hidden: 6 })
   assert.doesNotMatch(await run('scan', { names: false }), /example|Sites in/)
   const out = await run('scan', { names: false, showSites: true })
-  assert.match(out, /"Not sure" \(2\), without usernames:\n {2}clinic\.example\n {2}forum\.example\nLogins left out[^\n]+: 7$/)
+  assert.match(out, /"Not sure" \(3\), without usernames:\n {2}clinic\.example\n {2}com\.shop\.app\n {2}forum\.example\nLogins left out[^\n]+: 6$/)
   assert.doesNotMatch(out, /carol|private|patient|paypal|hunter2|8443/i)
-})
-
-test('similar logins are shown together, and marked sites come first', async () => {
-  const urls = ['https://aaa.example/', 'https://app.zed.io/', 'https://login.zed.com/', 'https://zed.co.uk/', 'https://mmm.example/']
-  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
-  write('google.csv', `name,url,username,password,note\n${urls.map((u, i) => `t,${u},bob,SECRET-${i},`).join('\n')}\n`)
-  assert.match(await run('scan', { names: false }), /same service: +3\n/)
-  const out = await run('mark', { as: 'money', sites: ['www.ZED.co.uk', 'nope.example'] })
-  assert.match(out, /^Marked 1 sites as money\. 1 names did not match/)
-  await assert.rejects(run('mark', { as: 'constructor', sites: ['zed.co.uk'] }), /Kinds/)
-  await assert.rejects(run('mark', { as: 'money', sites: [] }), /Kinds/)
-  const review = await run('review', { all: true, clipboard: fakeClipboard(), ask: answers('l', 'l', 'l', 'l', 'l') })
-  assert.deepEqual([...review.matchAll(/^\[\d\/5\] (\S+)/gm)].map((m) => m[1]), ['app.zed.io', 'login.zed.com', 'zed.co.uk', 'aaa.example', 'mmm.example'])
-  assert.match(review, /Similar, maybe the same account: login\.zed\.com bob; zed\.co\.uk bob/)
-  assert.equal(plan().import.length, 5, 'nothing is merged')
-  write('google.csv', `${read('google.csv')}t,https://n.example/,bob,SECRET-n,\n`)
-  assert.equal(ws.load().state.marks['zed.co.uk'], 'Money', 'marks survive a new export')
 })
 
 test('brands', () => {
   const brand = (url) => brandOf(makeEntry({ url }))
   assert.deepEqual(['https://x.shop.com.au/', 'https://shop.de', 'android://h@com.shop.app/', 'https://10.0.0.1/'].map(brand), ['shop', 'shop', 'shop', '10.0.0.1'])
   assert.equal(brandOf(makeEntry({ title: 'Shop' })), 'shop')
-})
-
-test('own spreadsheet: columns are chosen by the user', async () => {
-  write('notes.csv', 'Where,Pass,Login\nNetflix,SECRET-n,bob\nshop.example,SECRET-s,bob\n')
-  assert.throws(() => ws.load(), /columns/)
-  const out = await run('columns', { ask: answers('y', '1', '3', '3', '2', '0') })
-  assert.match(out, /1: Where/)
-  const p = plan()
-  assert.ok(refs(p.import).includes('notes:2'))
-  assert.ok(refs(p.hand).includes('notes:1'))
-  fs.rmSync(ws.file('notes.csv'))
-  assert.match(await run('columns'), /every file are known/)
-})
-
-test('own spreadsheet without titles never shows the first login', async () => {
-  write('notes.csv', 'Netflix,bob,SECRET-n\n')
-  assert.match(await run('columns', { ask: answers('n', '1', '2', '3', '0') }), /3: 8 characters/)
-  assert.ok(refs(plan().hand).includes('notes:1'))
 })
 
 test('verify accepts a login added by hand only under a matching name', async () => {
@@ -356,14 +264,15 @@ test('outside a terminal: counts only, errors included', () => {
   put('apple.csv', APPLE)
   put('google.csv', GOOGLE)
   put('private-name.csv', GOOGLE)
-  assert.match(call('scan').text, /Entries in another file: +5[^]+Must be decided in `review`: +1/)
+  assert.match(call('scan').text, /Entries in another file: +5[^]+Must be decided: +1/)
   const shown = spawnSync(process.execPath, [script, 'scan', '--show-sites'], { input: '', encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } })
   assert.match(shown.stdout, /\n {2}conflict\.example\n/)
-  assert.doesNotMatch(shown.stdout + shown.stderr, /SECRET|bob|x\.test|com\.shop|private-name/i)
+  assert.doesNotMatch(shown.stdout + shown.stderr, /SECRET|bob|x\.test|private-name/i)
   assert.equal(call('finish').status, 0)
   put('after.csv', APPLE)
   assert.match(call('verify').text, /Missing: [1-9]\d*\. Undecided: 1\.\nNOT PASSED/)
-  for (const name of ['review', 'columns', 'clean']) assert.equal(call(name).status, 2)
+  for (const args of [['clean'], ['review'], ['decide'], ['next', 'x']]) assert.equal(call(...args).status, 2)
+  for (const args of [['next'], ['steps'], ['decide', '1', 'bob'], ['open', '99'], ['copy', '99'], ['done', 'bob']]) call(...args)
   for (const bad of ['Where,Pass,Login\nx.example,SECRET,bob\n', `${GOOGLE}x.example,SECRET,bob\n`, 'url,"bob SECRET']) {
     put('private-name.csv', bad)
     assert.equal(call('scan').status, 1)
@@ -375,6 +284,176 @@ test('outside a terminal: counts only, errors included', () => {
   assert.equal(call('collect', '--as', 'bob').status, 1)
   assert.equal(call('mark', '--as', 'money', 'x.example').status, 1)
   assert.equal(call('collect', '--as', 'apple', '--bob').status, 2)
-  assert.match(call('clean', '--yes').text, /^Deleted 7 files/)
+  assert.match(call('clean', '--yes').text, /^Deleted 6 files/)
   assert.ok(!fs.existsSync(folder))
+})
+
+test('review in the conversation: numbers, answers and steps', async () => {
+  await run('scan')
+  const state = ws.state()
+  state.dead = ['dead.example']
+  ws.save(state)
+  const first = await json('next')
+  assert.deepEqual(first.logins.map((l) => l.site), ['conflict.example', 'dead.example'])
+  assert.deepEqual(first.logins[0].passwords, [{ password: 1, savedIn: ['apple'] }, { password: 2, savedIn: ['google'] }])
+  assert.equal(first.logins[1].siteIsGone, true)
+  assert.deepEqual(first.left, { toAsk: 2, onlyOnThePage: 0, later: 0 })
+  const [conflict, dead] = first.logins.map((l) => String(l.number))
+
+  await assert.rejects(decide(conflict, 'use'), /more than one password/)
+  await assert.rejects(decide(conflict, 'use', '3'), /no password with that number/)
+  await assert.rejects(decide(dead, 'drop'), /--yes/)
+  await assert.rejects(decide(dead, 'reset'), /several passwords/)
+  await assert.rejects(decide('999', 'use'), /no login/)
+  await assert.rejects(decide(dead, 'hello'), /Answers/)
+  await assert.rejects(run('next', {}), /Ask the user first/)
+
+  await decide(conflict, 'later')
+  assert.deepEqual((await json('next')).left, { toAsk: 1, onlyOnThePage: 0, later: 1 })
+  assert.equal((await json('next', { later: true })).logins.length, 2)
+  assert.match(await decide(conflict, 'use', '2'), /1 still must be decided\. The user also has to change/)
+  assert.match(await run('finish'), /STOP: 1/)
+  assert.match(await decide(dead, 'drop', '--yes'), /0 still/)
+  assert.doesNotMatch(await run('finish'), /STOP/)
+  assert.deepEqual(parseCsv(read('import.csv')).slice(1).map((r) => r[3]), ['SECRET-"q",é'])
+  assert.doesNotMatch(read('decisions.json'), /SECRET/)
+
+  const { steps, left } = await json('steps')
+  assert.deepEqual(steps[0], { id: `update-${conflict}`, number: Number(conflict), site: 'conflict.example', do: 'In Apple Passwords, change the saved password to the one that works.', password: 2 })
+  assert.ok(steps.every((s) => !/^(delete|close|unsure)/.test(s.id)) && left.afterVerify === 2)
+  await assert.rejects(run('done', { args: [`delete-${dead}`] }), /not an open step/)
+  await run('done', { args: [steps[0].id] })
+  assert.equal((await json('steps')).left.open, left.open - 1)
+
+  const kept = APPLE.replace('SECRET-old', 'SECRET-new')
+  write('after.csv', kept)
+  assert.match(await run('verify', { names: false, showSites: true }), /Missing on: com\.shop\.app, only\.example\. Not shown: 0/)
+  write('after.csv', `${kept}${read('import.csv').split('\r\n')[1]}\nshop app,https://shop.example/,bob,SECRET-app,,\n`)
+  assert.match(await run('verify'), /PASSED/)
+  const after = await json('steps')
+  assert.equal(after.left.afterVerify, 0)
+  await decide(dead, 'undo')
+  assert.ok((await json('steps')).left.afterVerify > 0, 'a new decision needs a new check')
+
+  write('google.csv', `${GOOGLE}new,https://n.example/,u,SECRET-n,\n`)
+  for (const [name, args] of [['decide', [conflict, 'use', '1']], ['copy', [conflict, '1']], ['open', [conflict]]]) await assert.rejects(run(name, { args }), /Run `scan` first/)
+})
+
+test('logins kept when not recognized or not used', async () => {
+  await run('scan')
+  await decide(numberOf('same.example'), 'unsure')
+  await decide(numberOf('only.example'), 'close')
+  assert.deepEqual([plan().unsure, plan().close].map((l) => l.map((e) => e.host)), [['same.example'], ['only.example']])
+  assert.deepEqual(refs(plan().import), ['google:2'])
+})
+
+test('usernames in the conversation: a first letter, only to tell two logins apart', async () => {
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', `name,url,username,password,note\n${['two.example,carol', 'two.example,dave@mail.test', 'one.example,erin', 'hard.example,frank', 'hard.example,fiona'].map((l, i) => `private title,https://${l},SECRET-${i},private`).join('\n')}\n`)
+  await run('scan')
+  const { logins, left } = await json('next', { all: true })
+  assert.deepEqual(logins.map((l) => [l.site, l.username]), [['one.example', undefined], ['two.example', 'c...'], ['two.example', 'd... (email address)']])
+  assert.deepEqual(left, { toAsk: 3, onlyOnThePage: 2, later: 0 })
+  assert.doesNotMatch(JSON.stringify(logins), /carol|dave|erin|frank|private|mail\.test/)
+})
+
+test('open and copy', async () => {
+  await run('scan')
+  const n = numberOf('conflict.example')
+  const calls = []
+  await run('open', { args: [n], browse: (u) => calls.push(u) })
+  await run('copy', { args: [n, '2'], copy: (p) => calls.push(p) })
+  assert.deepEqual(calls, ['https://conflict.example/', 'SECRET-new'])
+  await assert.rejects(run('open', { args: [numberOf('com.shop.app')], browse: () => {} }), /No web page/)
+})
+
+test('a copied password is cleared after the program ends', { skip: !canCopy }, async () => {
+  const board = `password-tidy-test-${process.pid}`
+  const code = `ObjC.import('AppKit'); String(ObjC.unwrap($.NSPasteboard.pasteboardWithName('${board}').stringForType('public.utf8-plain-text')))`
+  const get = () => spawnSync('osascript', ['-l', 'JavaScript', '-e', code], { encoding: 'utf8' }).stdout.trim()
+  copySecret('fake é', { board, seconds: 2 })
+  assert.equal(get(), 'fake é')
+  await new Promise((r) => setTimeout(r, 4000))
+  assert.equal(get(), 'undefined')
+})
+
+test('similar logins come together, and marked sites come first', async () => {
+  const urls = ['https://aaa.example/', 'https://app.zed.io/', 'https://login.zed.com/', 'https://zed.co.uk/', 'https://mmm.example/']
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', `name,url,username,password,note\n${urls.map((u, i) => `t,${u},bob,SECRET-${i},`).join('\n')}\n`)
+  assert.match(await run('scan', { names: false }), /same service: +3\n/)
+  assert.match(await run('mark', { as: 'money', sites: ['www.ZED.co.uk', 'nope.example'] }), /^Marked 1 sites as money\. 1 names did not match/)
+  await assert.rejects(run('mark', { as: 'constructor', sites: ['zed.co.uk'] }), /Kinds/)
+  const { logins } = await json('next', { all: true })
+  assert.deepEqual(logins.map((l) => l.site), ['app.zed.io', 'login.zed.com', 'zed.co.uk', 'aaa.example'])
+  assert.deepEqual(logins[0].similarSites, ['login.zed.com', 'zed.co.uk'])
+  assert.equal(plan().import.length, 5, 'nothing is merged')
+  write('google.csv', `${read('google.csv')}t,https://n.example/,bob,SECRET-n,\n`)
+  assert.equal(ws.load().state.marks['zed.co.uk'], 'Money', 'marks survive a new export')
+})
+
+test('own spreadsheet: columns by letter, without showing what is in it', async () => {
+  write('notes.csv', 'Where,Pass,Login\nNetflix,SECRET-n,bob\nshop.example,SECRET-s,bob\n')
+  assert.throws(() => ws.load(), /columns/)
+  const out = await run('columns')
+  assert.match(out, /3 rows and 3 columns/)
+  assert.doesNotMatch(out, /Netflix|Where|bob/)
+  const good = { header: 'yes', site: 'A', username: 'c', password: '2' }
+  for (const bad of [{ header: 'x' }, { site: 'D' }, { site: undefined }, { username: 'B' }, { password: '0' }]) await assert.rejects(run('columns', { ...good, ...bad }), /different column/)
+  await run('columns', good)
+  assert.ok(refs(plan().import).includes('notes:2'))
+  assert.ok(refs(plan().hand).includes('notes:1'))
+  await run('columns', { ...good, header: 'no' })
+  assert.equal(ws.load().entries.filter((e) => e.source === 'notes').length, 3)
+  fs.rmSync(ws.file('notes.csv'))
+  assert.match(await run('columns'), /every file are known/)
+})
+
+test('private page', async () => {
+  write('apple.csv', `${APPLE}t,https://<b>evil.example/,"<img src=x onerror=alert(1)>",SECRET-x,,\n`)
+  await run('scan')
+  const copied = []
+  let entry
+  const log = console.log
+  const lines = []
+  console.log = (l) => lines.push(l)
+  const done = servePage(ws, { browse: (u) => { entry = u }, copy: (p) => copied.push(p) })
+  while (!entry) await new Promise((r) => setTimeout(r, 5))
+  console.log = log
+  const { origin, pathname } = new URL(entry)
+  assert.ok(!lines.join().includes(pathname.slice(1)), 'the address is not printed')
+
+  assert.equal((await fetch(origin)).status, 403)
+  const opened = await fetch(entry, { redirect: 'manual' })
+  assert.equal(opened.status, 303)
+  assert.equal((await fetch(entry, { redirect: 'manual' })).status, 403, 'the first address works once')
+  const base = origin + opened.headers.get('location')
+  const wrongHost = await new Promise((resolve) => http.get(base, { headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)))
+  assert.equal(wrongHost, 403)
+
+  const post = async (fields, headers = { origin }) => {
+    const res = await fetch(`${base}do`, { method: 'POST', headers, body: new URLSearchParams(fields) })
+    return { status: res.status, text: await res.text() }
+  }
+  const page = await fetch(base)
+  assert.match(page.headers.get('content-security-policy'), /default-src 'none'/)
+  const html = await page.text()
+  assert.match(html, /conflict\.example[^]+Password 2, saved in google/)
+  assert.doesNotMatch(html, /SECRET/)
+  const all = await (await fetch(`${base}?all=1`)).text()
+  assert.doesNotMatch(all, /<img|<b>|SECRET/)
+
+  const number = numberOf('conflict.example')
+  const use = { action: 'decide', number, answer: 'use', password: 2 }
+  for (const headers of [{}, { origin: 'http://evil.example' }, { origin: 'null' }]) assert.equal((await post(use, headers)).status, 403)
+  assert.deepEqual(ws.state().decisions, {})
+  await post({ action: 'copy', number, password: 2 })
+  assert.deepEqual(copied, ['SECRET-new'])
+  assert.match((await post({ action: 'decide', number, answer: 'drop' })).text, /--yes|Ask the user/)
+  assert.match((await post(use)).text, /Steps for you[^]+conflict\.example/)
+  assert.deepEqual(ws.state().decisions[JSON.stringify(['conflict.example', 'bob'])], { use: 'google:4' })
+  await post({ action: 'done', id: `update-${number}` })
+  assert.deepEqual(ws.state().done, [`update-${number}`])
+  assert.match((await post({ action: 'stop' })).text, /Finished/)
+  await done
 })
