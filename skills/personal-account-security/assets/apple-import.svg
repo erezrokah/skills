@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 836" width="720" height="836" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Put the cleaned-up passwords into Apple Passwords</title>
+<desc id="d">Five steps: unlock the Passwords app, choose File then Import Passwords from File, click Choose File, drag import.csv into the window and click Import, and tell Claude it is imported.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d92d20"/></marker></defs>
+<rect width="720" height="836" fill="#fcfcfd"/>
+<text x="28" y="40" font-size="23" fill="#1d2939" font-weight="700" text-anchor="start">Put the cleaned-up passwords into Apple Passwords</text><text x="28" y="64" font-size="14" fill="#667085" font-weight="400" text-anchor="start">This is a drawing, not your screen. Yours can look a little different.</text>
+<circle cx="46" cy="106" r="18" fill="#d92d20"/>
+<text x="46" y="112" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="78" y="105" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Unlock the Passwords app</text>
+<text x="78" y="126" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Use your fingerprint or your Mac password.</text>
+<circle cx="46" cy="162" r="18" fill="#d92d20"/>
+<text x="46" y="168" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="78" y="168" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">At the top of the screen, click File, then Import Passwords from File</text>
+<rect x="40" y="188" width="640" height="34" rx="8" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="60" y="210" font-size="14.5" fill="#1d2939" font-weight="700" text-anchor="start">Passwords</text>
+<rect x="157" y="191" width="54" height="28" rx="6" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="165" y="210" font-size="14.5" fill="#fff" font-weight="500" text-anchor="start">File</text>
+<text x="225" y="210" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">Edit</text>
+<text x="285" y="210" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">View</text>
+<text x="345" y="210" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">Window</text>
+<text x="423" y="210" font-size="14.5" fill="#1d2939" font-weight="500" text-anchor="start">Help</text>
+<rect x="157" y="226" width="300" height="120" rx="10" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<rect x="163" y="232" width="288" height="34" rx="6" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="175" y="255" font-size="14.5" fill="#fff" font-weight="400" text-anchor="start">Import Passwords from File…</text>
+<rect x="159" y="228" width="296" height="42" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<path d="M557 249 L465 249" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="569" y="254" font-size="15" fill="#d92d20" font-weight="700" text-anchor="start">Choose this one</text>
+<text x="175" y="291" font-size="14.5" fill="#1d2939" font-weight="400" text-anchor="start">Export All Items to App…</text>
+<text x="175" y="327" font-size="14.5" fill="#1d2939" font-weight="400" text-anchor="start">Export All Passwords to File…</text>
+<circle cx="46" cy="384" r="18" fill="#d92d20"/>
+<text x="46" y="390" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="78" y="390" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Click Choose File</text>
+<rect x="140" y="410" width="400" height="120" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="340" y="444" font-size="16" fill="#1d2939" font-weight="700" text-anchor="middle">Import passwords</text>
+<text x="340" y="467" font-size="13.5" fill="#667085" font-weight="400" text-anchor="middle">Choose the file to import.</text>
+<rect x="166" y="482" width="150" height="34" rx="8" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="241.0" y="504" font-size="14" fill="#1d2939" font-weight="600" text-anchor="middle">Cancel</text>
+<rect x="340" y="482" width="174" height="34" rx="8" fill="#2f6fed" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="427.0" y="504" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">Choose File</text>
+<rect x="334" y="476" width="186" height="46" rx="10" fill="none" stroke="#d92d20" stroke-width="3.5"/>
+<path d="M620 499 L530 499" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<circle cx="46" cy="572" r="18" fill="#d92d20"/>
+<text x="46" y="578" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="78" y="571" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Drag import.csv from the open folder into this window</text>
+<text x="78" y="592" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Claude opens the folder for you. Then click Import.</text>
+<rect x="40" y="606" width="250" height="150" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="60" y="634" font-size="14" fill="#667085" font-weight="600" text-anchor="start">password-tidy.noindex</text>
+<rect x="60" y="652" width="200" height="34" rx="6" fill="#eaf1ff" stroke="#2f6fed" stroke-width="1.5"/>
+<text x="74" y="674" font-size="14.5" fill="#1d2939" font-weight="600" text-anchor="start">import.csv</text>
+<rect x="430" y="606" width="250" height="150" rx="14" fill="#fff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="555" y="634" font-size="14" fill="#667085" font-weight="600" text-anchor="middle">Choose a file</text>
+<rect x="454" y="652" width="202" height="84" rx="8" fill="none" stroke="#667085" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="555" y="699" font-size="14.5" fill="#667085" font-weight="400" text-anchor="middle">Drop it here</text>
+<path d="M272 669 L440 690" stroke="#d92d20" stroke-width="5" stroke-linecap="round" marker-end="url(#a)"/>
+<circle cx="46" cy="796" r="18" fill="#d92d20"/>
+<text x="46" y="802" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="78" y="795" font-size="19" fill="#1d2939" font-weight="700" text-anchor="start">Tell Claude: imported</text>
+<text x="78" y="816" font-size="14.5" fill="#667085" font-weight="400" text-anchor="start">Do not delete any old passwords yet.</text>
+</svg>

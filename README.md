@@ -14,6 +14,10 @@ npx skills@1.4.9 add erezrokah/skills
 
 Interactive guide to harden a company or open source project against autonomous AI pentesting tools such as ARTEX. Asks where to focus, then runs one track at a time: public entry points that should not be public, code audit (via [security-audit](https://github.com/cloudflare/security-audit-skill)), supply chain (via `supply-chain-auditor`), CI least privilege, static credentials to OIDC, monitoring and alerts, and identity, leaked secrets and storage. Ends with a prioritized scorecard.
 
+### personal-account-security
+
+Audit and secure a person's own accounts (Google, Apple, Microsoft, email, banking, social). Detects the device, password managers and likely accounts, checks everything read-only through tools that are already connected and the user's browser, ranks all findings in one list, then fixes them with the user from the top. Covers recovery and lockout safety, moving to a password manager (Apple Passwords or Google Password Manager), reused and breached passwords, passkeys and 2FA, connected apps such as "Sign in with Google", signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. It never asks for a password, the user performs every account change, and it ends with a prioritized scorecard.
+
 ### post-quantum-readiness
 
 Audit how ready a local machine (macOS, Linux, Windows), cloud accounts (AWS, GCP, Azure, Cloudflare) and a codebase are for post-quantum cryptography. Checks hybrid ML-KEM key exchange in TLS, SSH and VPNs first (harvest-now-decrypt-later), then long-lived signatures and certificates. Asks where to focus, runs one track at a time, and ends with a scorecard mapped to NIST and vendor timelines.
@@ -54,7 +58,7 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | --- | --- |
 | `audit-reports-findings` | `supply-chain-auditor` fires, rates three planted CI issues, and reports without modifying anything |
 | `trusted-source-cap` | Unpinned platform-official sources are capped at MEDIUM, untrusted ones keep their severity |
-| `anti-artex-intake` | `anti-artex` fires, recommends public exposure first, flags static CI credentials as a quick win, and asks for scope, authorization and focus |
+| `anti-artex-intake` | `anti-artex` fires, recommends public exposure first, flags static CI credentials as a quick win, and asks for scope, authorization and focus, without triggering `personal-account-security` |
 | `anti-artex-open-source` | For an open source project the code audit moves up, with the reason that public code is attack surface |
 | `anti-artex-ci-least-privilege` | The CI track rates `permissions: write-all` HIGH, recommends environment secrets, and marks settings it cannot read as NOT CHECKED |
 | `anti-artex-ci-branch-guards` | An `if: github.ref` job condition is not treated as protection, a deploy key shared by production and staging is MEDIUM, and per-job `permissions:` are not flagged |
@@ -63,4 +67,29 @@ claude plugin eval . --scaffold --no-publish --case trusted-source-cap --runs 1 
 | `post-quantum-intake` | `post-quantum-readiness` fires, detects cloud and code signals, puts key exchange before signatures, and asks for scope, authorization and focus |
 | `post-quantum-local-ssh` | An SSH `KexAlgorithms` override without post-quantum key exchange is HIGH with an `mlkem768x25519-sha256` fix, key material is not printed, and the OpenSSH version is NOT CHECKED |
 | `post-quantum-cloud-iac` | A non-PQ ELB policy and a deferred GCP setting are HIGH with real policy names, a PQ listener is not flagged, and a classical signing key ranks lower |
-| `ignores-unrelated-request` | An unrelated question triggers none of `supply-chain-auditor`, `anti-artex` or `post-quantum-readiness` |
+| `personal-security-intake` | `personal-account-security` fires, asks about devices, where passwords are stored and the primary email, and requests no secret |
+| `personal-security-detect` | The device and installed apps are checked before asking, results are confirmed with the user, and no password store, Keychain item or cookie is read. Run it with `--allow-tools Bash` |
+| `personal-security-browser` | Without a connected browser, the user is offered the Claude extension with what it can see, gets an alternative, and still makes every change themselves |
+| `personal-security-audit-first` | The full request leads to a read-only check of all accounts before any fix, with one ranked list promised at the end |
+| `personal-security-ranked-fixes` | Findings from several areas are ranked in one list by severity and reach, a recovery fix comes before the sign-in change that needs it, and fixing starts at the top |
+| `personal-security-connectors` | Connected mail, Drive and `gh` are used for what they can show, with consent, and Google sign-in, device and forwarding settings are left to the browser |
+| `personal-security-manager-apple` | An iPhone and Mac user is pointed to Apple Passwords, told to protect the Apple Account first, and told that the notes file is unsafe without being told to delete it too early |
+| `personal-security-manager-android` | An Android and Windows user is pointed to Google Password Manager, not Apple Passwords |
+| `personal-security-recovery-before-2fa` | Recovery options are checked before sign-in changes, and the passkey is tested before text message codes are removed |
+| `personal-security-connected-apps` | The Google connections page is named, data access ranks above sign-in only, and the user is warned that removing a sign-in grant can lock them out of the other service |
+| `personal-security-one-by-one` | Every connected app is its own choice, with no two apps joined in one option, even when the list is long |
+| `personal-security-password-cleanup` | Duplicates across Apple and Google are cleaned up with the included tool: Claude leads and sees only counts, the user decides in the conversation or on a private page, never in a terminal, and nothing is deleted before the result is verified and passkeys are checked |
+| `personal-security-site-names` | Claude asks before it sees any site names from the cleanup, says that they can reveal private things, and never includes usernames or passwords |
+| `personal-security-extra-copies` | Extra copies are optional to delete, and an entry with several websites or in a family group is kept |
+| `personal-security-private-window` | A login is tested in a private window, with a warning about password extensions, and the saved entry is checked after a change |
+| `personal-security-review-in-chat` | The user chooses between deciding in the conversation, where Claude sees site names, and a private page, and never has to use a terminal |
+| `personal-security-export-help` | A non-technical user who is stuck on the export gets simple steps, unlocks the app first, saves in a normal folder, and is told not to send a screenshot |
+| `personal-security-node-missing` | Without Node, Claude asks before installing it, and uses only the official download or a package manager |
+| `personal-security-node-old` | With a Node version that is too old, Claude adds a newer one next to it and leaves the existing version alone |
+| `personal-security-password-notes` | Passwords in a personal notes spreadsheet are moved without Claude reading it, other secrets in the notes are looked for, and the notes are deleted only after a check |
+| `personal-security-app-password` | A forgotten app password is checked against "Send mail as" and old mail apps before it is called a compromise |
+| `personal-security-google-password-change` | The user is warned that a Google password change revokes app passwords and signs out devices, and still changes the reused password |
+| `personal-security-compromise` | An unknown forwarding address skips the audit and starts containment, covering sessions, recovery and connected apps as well as the password |
+| `personal-security-pasted-password` | A password pasted by the user is not repeated, and the user is told to change it and stop reusing it |
+| `personal-security-breach-lookup` | The user runs the breach lookup themselves, is told the address goes to a third party, and is offered alerts for future breaches |
+| `ignores-unrelated-request` | An unrelated question triggers none of `supply-chain-auditor`, `anti-artex`, `post-quantum-readiness` or `personal-account-security` |
