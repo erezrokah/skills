@@ -4,7 +4,8 @@
 // looks up site names in DNS, and the pages the user opens during `review`.
 //
 // Outside a terminal the output has counts and fixed messages only, so that an AI
-// assistant can run it: no site names, usernames, file contents or raw errors.
+// assistant can run it: no site names, usernames, file contents or raw errors. The one
+// exception is `scan --show-sites`, which the user has to agree to: it adds site names.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { lookup as dnsLookup } from 'node:dns/promises'
@@ -461,6 +462,18 @@ export class Clipboard {
   }
 }
 
+// Only addresses that start with http(s): in a personal list anything can be in the wrong
+// column. A site name can also hold the user's own name (bob.example.com, or the domain of
+// their email address), so those are left out.
+export function unsureSites(groups) {
+  const unsure = groups.filter((g) => groupOf(g.host) === NOT_SURE)
+  const own = [...new Set(groups.flatMap((g) => g.user.toLowerCase().split('@')))].filter(Boolean)
+  const shown = (e) =>
+    /^https?$/.test(scheme(e.url)) && checkable(e) && /^[a-z0-9.-]+$/.test(e.host) && !own.some((name) => `.${e.host}.`.includes(`.${name}.`))
+  const visible = unsure.filter((g) => g.entries.some(shown))
+  return { sites: [...new Set(visible.map((g) => g.host))].sort(), hidden: unsure.length - visible.length }
+}
+
 // Only the site's front page over https: saved paths can hold old tokens.
 export function siteUrl(entry) {
   if (!entry.isWeb || !entry.url || !entry.host.includes('.')) return null
@@ -509,7 +522,7 @@ export const commands = {
 The export files are NOT encrypted. Any program on this computer could read them.`)
   },
 
-  async scan(ws, { checkDomains, lookup, names }) {
+  async scan(ws, { checkDomains, showSites, lookup, names }) {
     const { entries, state, blank, groups } = ws.load()
     if (checkDomains) {
       console.log("Looking up each site's domain (your DNS provider sees the site names)...")
@@ -540,6 +553,12 @@ The export files are NOT encrypted. Any program on this computer could read them
       ['Copies with extra notes or codes', plan.check.length],
       ['Must be decided in `review`', plan.undecided.length],
     ])
+    if (showSites) {
+      const { sites, hidden } = unsureSites(groups)
+      console.log(`\nSites in "${NOT_SURE}" (${sites.length}), without usernames:`)
+      for (const site of sites) console.log(`  ${site}`)
+      console.log(`Logins left out, because they have no normal web address or the name could show who you are: ${hidden}`)
+    }
   },
 
   async columns(ws, { ask }) {
@@ -739,6 +758,7 @@ const USAGE = `Usage: node password-tidy.mjs <command>
   start --to apple|google   make the work folder and show the export steps
   columns *                 say which column is which in your own spreadsheet
   scan [--check-domains]    show what is there: groups, duplicates, conflicts, dead sites
+  scan --show-sites         also list the sites it can't place, by name only
   review [--all] *          go through conflicts and dead sites, or every login
   finish                    write the import file and a to-do list
   verify                    check that every password you kept arrived
@@ -746,7 +766,7 @@ const USAGE = `Usage: node password-tidy.mjs <command>
 
   * shows sites and usernames, so it runs only in your own terminal`
 
-const FLAGS = { start: ['--to'], scan: ['--check-domains'], review: ['--all'], clean: ['--yes'] }
+const FLAGS = { start: ['--to'], scan: ['--check-domains', '--show-sites'], review: ['--all'], clean: ['--yes'] }
 
 async function main([name, ...args]) {
   const known = args.length === 0 || (FLAGS[name]?.includes(args[0]) && args.length === (name === 'start' ? 2 : 1))
@@ -778,7 +798,7 @@ async function main([name, ...args]) {
   const has = (flag) => args.includes(flag)
   try {
     return (await commands[name](new Workspace(WORK), {
-      ask, names: terminal, to: args[1], checkDomains: has('--check-domains'), all: has('--all'), yes: has('--yes'),
+      ask, names: terminal, to: args[1], checkDomains: has('--check-domains'), showSites: has('--show-sites'), all: has('--all'), yes: has('--yes'),
     })) ?? 0
   } catch (err) {
     if (terminal && !(err instanceof Problem)) throw err

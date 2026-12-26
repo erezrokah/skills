@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl } from './password-tidy.mjs'
+import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl, unsureSites } from './password-tidy.mjs'
 
 const APPLE = `Title,URL,Username,Password,Notes,OTPAuth
 Same,https://same.example/,a@x.test,SECRET-same,,
@@ -233,6 +233,20 @@ test('groups', () => {
   assert.equal(groupOf('notpaypal.com'), 'Not sure')
 })
 
+test('site names: only on request, and never one that could show who the user is', async () => {
+  const urls = [
+    'https://www.clinic.example/patient/SECRET-path?u=carol', 'https://carol:SECRET-pw@forum.example:8443/', 'https://carol.blog.example/',
+    'https://carol-home.example/', 'https://192.168.1.1/', 'http://nas.local/', 'android://hash@com.shop.app/', 'hunter2.SECRET', '', 'https://paypal.com/',
+  ]
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', `name,url,username,password,note\n${urls.map((u, i) => `private title ${i},${u},${i % 2 ? 'carol' : 'Carol@carol-home.example'},SECRET-${i},private note`).join('\n')}\n`)
+  assert.deepEqual(unsureSites(ws.load().groups), { sites: ['clinic.example', 'forum.example'], hidden: 7 })
+  assert.doesNotMatch(await run('scan', { names: false }), /example|Sites in/)
+  const out = await run('scan', { names: false, showSites: true })
+  assert.match(out, /"Not sure" \(2\), without usernames:\n {2}clinic\.example\n {2}forum\.example\nLogins left out[^\n]+: 7$/)
+  assert.doesNotMatch(out, /carol|private|patient|paypal|hunter2|8443/i)
+})
+
 test('own spreadsheet: columns are chosen by the user', async () => {
   write('notes.csv', 'Where,Pass,Login\nNetflix,SECRET-n,bob\nshop.example,SECRET-s,bob\n')
   assert.throws(() => ws.load(), /columns/)
@@ -281,6 +295,9 @@ test('outside a terminal: counts only, errors included', () => {
   put('google.csv', GOOGLE)
   put('private-name.csv', GOOGLE)
   assert.match(call('scan').text, /Entries in another file: +5[^]+Must be decided in `review`: +1/)
+  const shown = spawnSync(process.execPath, [script, 'scan', '--show-sites'], { input: '', encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } })
+  assert.match(shown.stdout, /\n {2}conflict\.example\n/)
+  assert.doesNotMatch(shown.stdout + shown.stderr, /SECRET|bob|x\.test|com\.shop|private-name/i)
   assert.equal(call('finish').status, 0)
   put('after.csv', APPLE)
   assert.match(call('verify').text, /Missing: [1-9]\d*\. Undecided: 1\.\nNOT PASSED/)
