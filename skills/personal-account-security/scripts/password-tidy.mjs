@@ -60,11 +60,43 @@ const COLUMNS = {
   used: ['timelastused'],
 }
 
+const MONEY = `
+    paypal.com wise.com revolut.com stripe.com klarna.com n26.com monzo.com starlingbank.com venmo.com cash.app
+    payoneer.com skrill.com westernunion.com remitly.com coinbase.com binance.com kraken.com bitstamp.net
+    crypto.com gemini.com etoro.com interactivebrokers.com ibkr.com robinhood.com fidelity.com schwab.com
+    vanguard.com etrade.com morganstanley.com tradingview.com trading212.com degiro.com degiro.nl degiro.eu
+    saxobank.com plus500.com wealthfront.com betterment.com americanexpress.com visa.com mastercard.com
+    dinersclub.com discover.com chase.com bankofamerica.com wellsfargo.com capitalone.com citi.com citibank.com
+    usbank.com pnc.com truist.com ally.com sofi.com navyfederal.org usaa.com creditkarma.com experian.com
+    equifax.com transunion.com intuit.com rbc.com rbcroyalbank.com td.com scotiabank.com bmo.com cibc.com
+    questrade.com wealthsimple.com tangerine.ca hsbc.com hsbc.co.uk barclays.co.uk barclaycard.co.uk
+    lloydsbank.com lloydsbank.co.uk natwest.com rbs.co.uk santander.com santander.co.uk santander.pt santander.es
+    halifax.co.uk halifax-online.co.uk nationwide.co.uk tsb.co.uk hl.co.uk aib.ie permanenttsb.ie sparkasse.de
+    commerzbank.de deutsche-bank.de dkb.de ing.com ing.de ing.nl comdirect.de consorsbank.de postbank.de
+    traderepublic.com scalable.capital volksbank.de erstebank.at raiffeisen.at raiffeisen.ch ubs.com
+    postfinance.ch zkb.ch swissquote.com swissquote.ch abnamro.nl rabobank.nl bunq.com asnbank.nl knab.nl ics-
+    cards.nl kbc.be belfius.be bnpparibasfortis.be bnpparibas.net credit-agricole.fr societegenerale.fr
+    boursorama.com boursobank.com labanquepostale.fr lcl.fr caisse-epargne.fr bbva.com bbva.es caixabank.es
+    bankinter.com ingdirect.es openbank.es sabadell.com cgd.pt millenniumbcp.pt novobanco.pt bancobpi.pt
+    activobank.pt moey.pt creditoagricola.pt montepio.pt unibanco.pt wizink.pt mbway.pt intesasanpaolo.com
+    unicredit.it finecobank.com poste.it nexi.it nordea.com nordea.fi nordea.se nordea.dk swedbank.se seb.se
+    handelsbanken.se avanza.se nordnet.se danskebank.dk danskebank.com dnb.no op.fi klarna.se pkobp.pl mbank.pl
+    ingbank.pl csob.cz kb.cz otpbank.hu bankhapoalim.co.il leumi.co.il discountbank.co.il mizrahi-tefahot.co.il
+    fibi.co.il bankyahav.co.il bankjerusalem.co.il onezerobank.com isracard.co.il cal-online.co.il max.co.il
+    americanexpress.co.il psagot.co.il meitavdash.co.il meitav.co.il ibi.co.il xnes.co.il altshul.co.il harel-
+    group.co.il migdal.co.il menora.co.il clalbit.co.il fnx.co.il payboxapp.com bitpay.co.il commbank.com.au
+    westpac.com.au anz.com anz.com.au nab.com.au ing.com.au macquarie.com asb.co.nz kiwibank.co.nz hdfcbank.com
+    icicibank.com onlinesbi.sbi axisbank.com kotak.com zerodha.com paytm.com phonepe.com dbs.com dbs.com.sg
+    ocbc.com uob.com.sg maybank2u.com.my rakuten-card.co.jp smbc.co.jp mufg.jp itau.com.br bradesco.com.br
+    bb.com.br caixa.gov.br nubank.com.br inter.co mercadopago.com mercadopago.com.br mercadopago.com.ar
+    bancolombia.com bbva.mx banorte.com absa.co.za fnb.co.za standardbank.co.za nedbank.co.za capitecbank.co.za
+`.trim().split(/\s+/)
+
 // Most important first. Only well-known names: everything else is "not sure".
 const GROUPS = {
   Email: ['gmail.com', 'accounts.google.com', 'google.com', 'outlook.com', 'live.com', 'hotmail.com', 'yahoo.com', 'icloud.com', 'proton.me', 'fastmail.com', 'gmx.net', 'gmx.com', 'aol.com', 'zoho.com'],
   'Platform or password manager': ['apple.com', 'microsoft.com', 'microsoftonline.com', '1password.com', 'bitwarden.com', 'dashlane.com', 'lastpass.com'],
-  Money: ['paypal.com', 'wise.com', 'revolut.com', 'stripe.com', 'coinbase.com', 'binance.com', 'kraken.com', 'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'capitalone.com', 'americanexpress.com', 'fidelity.com', 'schwab.com', 'vanguard.com', 'n26.com', 'monzo.com', 'venmo.com'],
+  Money: MONEY,
   'Storage and work': ['dropbox.com', 'github.com', 'gitlab.com', 'slack.com', 'zoom.us', 'notion.so', 'atlassian.com', 'atlassian.net', 'figma.com', 'canva.com', 'adobe.com', 'cloudflare.com', 'aws.amazon.com', 'openai.com', 'claude.ai'],
   Social: ['facebook.com', 'instagram.com', 'x.com', 'twitter.com', 'linkedin.com', 'reddit.com', 'tiktok.com', 'pinterest.com', 'discord.com', 'snapchat.com', 'whatsapp.com', 'telegram.org'],
   'Shopping and travel': ['amazon.com', 'ebay.com', 'etsy.com', 'aliexpress.com', 'ikea.com', 'walmart.com', 'target.com', 'booking.com', 'airbnb.com', 'uber.com', 'expedia.com', 'shein.com', 'temu.com'],
@@ -72,15 +104,30 @@ const GROUPS = {
 }
 const NOT_SURE = 'Not sure'
 
-export function groupOf(host) {
+// Short names for `mark`, in the order of GROUPS.
+const MARKS = Object.fromEntries(['email', 'platform', 'money', 'work', 'social', 'shopping', 'streaming'].map((k, i) => [k, Object.keys(GROUPS)[i]]))
+
+export function groupOf(host, marks = {}) {
+  if (Object.hasOwn(marks, host)) return marks[host]
   for (const [name, sites] of Object.entries(GROUPS)) {
     if (sites.some((site) => host === site || host.endsWith(`.${site}`))) return name
   }
   if (/(^|[.-])(web)?mail[.-]/.test(host)) return 'Email'
-  if (/bank|(^|\.)amazon\./.test(host)) return host.includes('bank') ? 'Money' : 'Shopping and travel'
+  if (/bank|banco|banque|banca|sparkasse|creditunion|brokerage/.test(host)) return 'Money'
+  if (/(^|\.)amazon\./.test(host)) return 'Shopping and travel'
   return NOT_SURE
 }
-const rank = (host) => [...Object.keys(GROUPS), NOT_SURE].indexOf(groupOf(host))
+const rank = (host, marks) => [...Object.keys(GROUPS), NOT_SURE].indexOf(groupOf(host, marks))
+
+// "app.shop.example", "shop.co.uk" and the Android app "com.shop.android" all give "shop".
+// Only for showing similar logins together: it is a guess, so nothing is merged by it.
+export function brandOf(entry) {
+  const labels = entry.host.split('.')
+  if (isIP(entry.host) || labels.length < 2) return entry.host
+  if (!entry.isWeb) return labels[1]
+  const country = labels.length > 2 && labels.at(-1).length === 2 && /^(co|com|org|net|gov|ac|edu|or|ne)$/.test(labels.at(-2))
+  return labels.at(country ? -3 : -2)
+}
 
 // `message` can name files and sites. `code` is what is shown outside a terminal.
 export class Problem extends Error {
@@ -355,7 +402,7 @@ function findExports(home, source) {
     try {
       files = fs.readdirSync(folder)
     } catch (err) {
-      if (['EPERM', 'EACCES'].includes(err.code)) throw new Problem(`No permission to look in ${name}. Allow it when the computer asks, or save the file in another of these folders: ${SAVE_FOLDERS.join(', ')}.`)
+      if (['EPERM', 'EACCES'].includes(err.code)) throw new Problem(`No permission to look in ${name}. Allow it when the computer asks, or add the path of the file.`)
       throw err
     }
     for (const f of files.filter((f) => /\.csv$/i.test(f))) {
@@ -435,7 +482,7 @@ export class Workspace {
     if (saved.exports !== exportsId) {
       if (Object.keys(saved.decisions).length) console.log('The export files changed, so earlier decisions were dropped.')
       // Decisions point at row numbers, so they only hold for these exact files.
-      state = { to: saved.to, columns: saved.columns, exports: exportsId, decisions: {}, dead: [] }
+      state = { to: saved.to, columns: saved.columns, marks: saved.marks, exports: exportsId, decisions: {}, dead: [] }
     }
     return { entries, state, blank: rows.length - entries.length, groups: groupEntries(entries, state.to) }
   }
@@ -530,8 +577,8 @@ export class Clipboard {
 // Only addresses that start with http(s): in a personal list anything can be in the wrong
 // column. A site name can also hold the user's own name (bob.example.com, or the domain of
 // their email address), so those are left out.
-export function unsureSites(groups) {
-  const unsure = groups.filter((g) => groupOf(g.host) === NOT_SURE)
+export function unsureSites(groups, marks) {
+  const unsure = groups.filter((g) => groupOf(g.host, marks) === NOT_SURE)
   const own = [...new Set(groups.flatMap((g) => g.user.toLowerCase().split('@')))].filter(Boolean)
   const shown = (e) =>
     /^https?$/.test(scheme(e.url)) && checkable(e) && /^[a-z0-9.-]+$/.test(e.host) && !own.some((name) => `.${e.host}.`.includes(`.${name}.`))
@@ -557,6 +604,15 @@ function open(target) {
 function table(lines) {
   const width = Math.max(...lines.map(([k]) => k.length)) + 2
   console.log(lines.map(([k, v]) => `${`${k}:`.padEnd(width)}${v}`).join('\n'))
+}
+
+function families(groups) {
+  const found = new Map()
+  for (const g of groups) {
+    const brand = brandOf(g.entries[0])
+    found.set(brand, [...(found.get(brand) ?? []), g])
+  }
+  return found
 }
 
 export const commands = {
@@ -601,7 +657,7 @@ The export files are NOT encrypted. Any program on this computer could read them
     } else {
       if (as === 'notes') throw new Problem('For your own spreadsheet, say which file: `collect --as notes <file>`.')
       found = findExports(home, as === 'after' ? to : as)
-      if (!found.length) throw new Problem(`No new export for ${name} in ${SAVE_FOLDERS.join(', ')}. It was not saved, is older than a day, or is somewhere else.`)
+      if (!found.length) throw new Problem(`No new export for ${name} in ${SAVE_FOLDERS.join(', ')}. It was not saved, is older than a day, or is somewhere else. Save it in Downloads.`)
     }
     moveFile(found[0].file, ws.file(name))
     console.log(`Moved the ${file ? 'file' : `newest export from ${found[0].folder}`} into the work folder as ${name}.`)
@@ -626,13 +682,14 @@ The export files are NOT encrypted. Any program on this computer could read them
     }
     table([...perSource].map(([source, count]) => [`Entries in ${source}`, count]))
     console.log('\nWhat the logins are for, by well-known site names:')
-    table([...Object.keys(GROUPS), NOT_SURE].map((name) => [name, groups.filter((g) => groupOf(g.host) === name).length]))
+    table([...Object.keys(GROUPS), NOT_SURE].map((name) => [name, groups.filter((g) => groupOf(g.host, state.marks) === name).length]))
     console.log('')
     table([
       ['Separate logins', groups.length],
       ['Exact duplicates, settled without asking', groups.reduce((n, g) => n + g.entries.length - g.candidates.length, 0)],
       ['Without a password (left alone)', blank],
       ['Different passwords for one login', groups.filter((g) => g.candidates.length > 1).length],
+      ['Logins that look like the same service', [...families(groups).values()].filter((f) => f.length > 1).reduce((n, f) => n + f.length, 0)],
       ['Domain no longer exists', state.checkedDomains ? groups.filter((g) => state.dead.includes(g.host)).length : 'not checked (use --check-domains)'],
       [`To import into ${target.name}`, plan.import.length],
       ['To add by hand', plan.hand.length],
@@ -641,11 +698,22 @@ The export files are NOT encrypted. Any program on this computer could read them
       ['Must be decided in `review`', plan.undecided.length],
     ])
     if (showSites) {
-      const { sites, hidden } = unsureSites(groups)
+      const { sites, hidden } = unsureSites(groups, state.marks)
       console.log(`\nSites in "${NOT_SURE}" (${sites.length}), without usernames:`)
       for (const site of sites) console.log(`  ${site}`)
       console.log(`Logins left out, because they have no normal web address or the name could show who you are: ${hidden}`)
     }
+  },
+
+  // Site names come from `scan --show-sites` or from the user. Answers with counts only.
+  mark(ws, { as, sites }) {
+    const { state, groups } = ws.load()
+    if (!Object.hasOwn(MARKS, as ?? '') || !sites.length) throw new Problem(`Say what the sites are: \`mark --as money <site> <site>\`. Kinds: ${Object.keys(MARKS).join(', ')}.`)
+    const hosts = new Set(groups.map((g) => g.host))
+    const known = [...new Set(sites.map((s) => s.toLowerCase().replace(/^www\./, '')))].filter((s) => hosts.has(s))
+    state.marks = { ...state.marks, ...Object.fromEntries(known.map((s) => [s, MARKS[as]])) }
+    ws.save(state)
+    console.log(`Marked ${known.length} sites as ${MARKS[as].toLowerCase()}. ${sites.length - known.length} names did not match a login.`)
   },
 
   async columns(ws, { ask }) {
@@ -682,9 +750,14 @@ The export files are NOT encrypted. Any program on this computer could read them
     const { state, groups } = ws.load()
     const target = TARGETS[state.to]
     const must = new Set(makePlan(groups, state).undecided.map((g) => g.key))
-    const todo = groups
-      .filter((g) => must.has(g.key) || (all && !state.decisions[g.key]))
-      .sort((a, b) => rank(a.host) - rank(b.host))
+    const related = families(groups)
+    const open = groups.filter((g) => must.has(g.key) || (all && !state.decisions[g.key]))
+    // Similar logins come one after the other, at the place of the most important one.
+    const place = new Map([...families(open)].map(([brand, list]) => [brand, Math.min(...list.map((g) => rank(g.host, state.marks)))]))
+    const todo = open
+      .map((g) => ({ g, brand: brandOf(g.entries[0]) }))
+      .sort((a, b) => place.get(a.brand) - place.get(b.brand) || (a.brand < b.brand ? -1 : a.brand > b.brand ? 1 : 0))
+      .map(({ g }) => g)
     let decided = 0
     const summary = () => {
       clipboard.clear()
@@ -716,7 +789,12 @@ The export files are NOT encrypted. Any program on this computer could read them
           await ask('  Press Enter when that is done > ')
         }
       }
-      console.log(`\n[${n + 1}/${todo.length}] ${g.entries[0].label}   (${groupOf(g.host).toLowerCase()})`)
+      console.log(`\n[${n + 1}/${todo.length}] ${g.entries[0].label}   (${groupOf(g.host, state.marks).toLowerCase()})`)
+      const others = related.get(brandOf(g.entries[0])).filter((o) => o !== g)
+      if (others.length) {
+        const shown = others.slice(0, 4).map((o) => o.entries[0].label.replace('  ', ' ')).join('; ')
+        console.log(`  Similar, maybe the same account: ${shown}${others.length > 4 ? `; and ${others.length - 4} more` : ''}`)
+      }
       if (state.dead.includes(g.host)) console.log("  This site's domain no longer exists.")
       g.candidates.forEach((c, i) => {
         const used = c.map((e) => e.used).sort().at(-1)
@@ -849,6 +927,8 @@ const USAGE = `Usage: node password-tidy.mjs <command>
                             into the work folder. Sources: apple, google, firefox, ... or after
   scan [--check-domains]    show what is there: groups, duplicates, conflicts, dead sites
   scan --show-sites         also list the sites it can't place, by name only
+  mark --as <kind> <site>...
+                            say what sites are, so that banks come first. Kinds: money, email, ...
   review [--all] *          go through conflicts and dead sites, or every login
   finish                    write the import file and a to-do list
   verify                    check that every password you kept arrived
@@ -861,6 +941,7 @@ const flag = { type: 'boolean' }
 const FLAGS = {
   start: { to: { type: 'string' } },
   collect: { as: { type: 'string' }, replace: flag },
+  mark: { as: { type: 'string' } },
   scan: { 'check-domains': flag, 'show-sites': flag },
   columns: { window: flag },
   review: { all: flag, window: flag },
@@ -869,8 +950,8 @@ const FLAGS = {
 
 function readArgs(name, args) {
   try {
-    const { values, positionals } = parseArgs({ args, options: FLAGS[name] ?? {}, allowPositionals: name === 'collect' })
-    return positionals.length > 1 ? null : { ...values, file: positionals[0] }
+    const { values, positionals } = parseArgs({ args, options: FLAGS[name] ?? {}, allowPositionals: ['collect', 'mark'].includes(name) })
+    return name !== 'mark' && positionals.length > 1 ? null : { ...values, file: positionals[0], sites: positionals }
   } catch {
     return null
   }

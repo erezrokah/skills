@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { Clipboard, Problem, Workspace, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl, unsureSites, windowScript } from './password-tidy.mjs'
+import { Clipboard, Problem, Workspace, brandOf, commands, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, siteUrl, unsureSites, windowScript } from './password-tidy.mjs'
 
 const APPLE = `Title,URL,Username,Password,Notes,OTPAuth
 Same,https://same.example/,a@x.test,SECRET-same,,
@@ -267,7 +267,7 @@ test('guided review: every login, in rounds, important first', async () => {
 
 test('groups', () => {
   assert.equal(groupOf('login.yahoo.com'), 'Email')
-  assert.equal(groupOf('mybank.example'), 'Money')
+  for (const host of ['mybank.example', 'online.leumi.co.il', 'cgd.pt', 'www2.dkb.de', 'banco-x.example']) assert.equal(groupOf(host), 'Money')
   assert.equal(groupOf('amazon.co.uk'), 'Shopping and travel')
   assert.equal(groupOf('notpaypal.com'), 'Not sure')
 })
@@ -284,6 +284,29 @@ test('site names: only on request, and never one that could show who the user is
   const out = await run('scan', { names: false, showSites: true })
   assert.match(out, /"Not sure" \(2\), without usernames:\n {2}clinic\.example\n {2}forum\.example\nLogins left out[^\n]+: 7$/)
   assert.doesNotMatch(out, /carol|private|patient|paypal|hunter2|8443/i)
+})
+
+test('similar logins are shown together, and marked sites come first', async () => {
+  const urls = ['https://aaa.example/', 'https://app.zed.io/', 'https://login.zed.com/', 'https://zed.co.uk/', 'https://mmm.example/']
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', `name,url,username,password,note\n${urls.map((u, i) => `t,${u},bob,SECRET-${i},`).join('\n')}\n`)
+  assert.match(await run('scan', { names: false }), /same service: +3\n/)
+  const out = await run('mark', { as: 'money', sites: ['www.ZED.co.uk', 'nope.example'] })
+  assert.match(out, /^Marked 1 sites as money\. 1 names did not match/)
+  await assert.rejects(run('mark', { as: 'constructor', sites: ['zed.co.uk'] }), /Kinds/)
+  await assert.rejects(run('mark', { as: 'money', sites: [] }), /Kinds/)
+  const review = await run('review', { all: true, clipboard: fakeClipboard(), ask: answers('l', 'l', 'l', 'l', 'l') })
+  assert.deepEqual([...review.matchAll(/^\[\d\/5\] (\S+)/gm)].map((m) => m[1]), ['app.zed.io', 'login.zed.com', 'zed.co.uk', 'aaa.example', 'mmm.example'])
+  assert.match(review, /Similar, maybe the same account: login\.zed\.com bob; zed\.co\.uk bob/)
+  assert.equal(plan().import.length, 5, 'nothing is merged')
+  write('google.csv', `${read('google.csv')}t,https://n.example/,bob,SECRET-n,\n`)
+  assert.equal(ws.load().state.marks['zed.co.uk'], 'Money', 'marks survive a new export')
+})
+
+test('brands', () => {
+  const brand = (url) => brandOf(makeEntry({ url }))
+  assert.deepEqual(['https://x.shop.com.au/', 'https://shop.de', 'android://h@com.shop.app/', 'https://10.0.0.1/'].map(brand), ['shop', 'shop', 'shop', '10.0.0.1'])
+  assert.equal(brandOf(makeEntry({ title: 'Shop' })), 'shop')
 })
 
 test('own spreadsheet: columns are chosen by the user', async () => {
@@ -350,6 +373,7 @@ test('outside a terminal: counts only, errors included', () => {
   assert.match(call('scan').text, /Something went wrong/)
   assert.equal(call('scan', 'bob').status, 2)
   assert.equal(call('collect', '--as', 'bob').status, 1)
+  assert.equal(call('mark', '--as', 'money', 'x.example').status, 1)
   assert.equal(call('collect', '--as', 'apple', '--bob').status, 2)
   assert.match(call('clean', '--yes').text, /^Deleted 7 files/)
   assert.ok(!fs.existsSync(folder))

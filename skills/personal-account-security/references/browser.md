@@ -16,6 +16,8 @@ Use the first option that works, and keep it for the session.
 4. **The default browser through a shell**, only when the shell runs on the user's own computer: `open "<url>"` on macOS, `Start-Process "<url>"` in PowerShell, `xdg-open "<url>"` on Linux. Claude cannot see the page, so ask the user what it shows.
 5. **A full address as a clickable link**, when nothing else works.
 
+**When the user closed the page by accident**, open it again without a comment. Offer "open it again" as an answer whenever they work on a page that Claude opened.
+
 **After every disconnect**, list the browsers again and select the same device ID before opening any page. A reconnect can land in another browser of the user, with other accounts signed in. If that ID is gone, stop and ask: do not go on in a different browser. Then check that the first page shows the expected account.
 
 Never suggest an extension or browser on a work or school computer. Use option 4 or 5 there.
