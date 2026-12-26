@@ -18,6 +18,32 @@ Interactive guide to harden a company or open source project against autonomous 
 
 Audit and secure a person's own accounts (Google, Apple, Microsoft, email, banking, social). Detects the device, password managers and likely accounts, checks everything read-only through tools that are already connected and the user's browser, ranks all findings in one list, then fixes them with the user from the top. Covers recovery and lockout safety, moving to a password manager (Apple Passwords or Google Password Manager), reused and breached passwords, passkeys and 2FA, connected apps such as "Sign in with Google", signed-in devices and mail forwarding rules, SIM-swap protection, breach exposure, high-risk modes, device basics and browser extensions. It never asks for a password, the user performs every account change, and it ends with a prioritized scorecard.
 
+#### Share it with family and friends
+
+They can paste this prompt into Claude or ChatGPT, without installing the skill. In a desktop app that can run commands (the Code tab in Claude, Codex in ChatGPT), it can also check the computer and run the password cleanup tool. Elsewhere it needs web access, and guides them with questions only.
+
+```text
+Help me check and secure my personal accounts (email, Apple or Google, banking, social media, passwords).
+
+Use the "personal-account-security" guide. It's free and public, and someone I know shared it with me.
+
+How to get the guide:
+1. If you can run commands on my computer, download https://github.com/erezrokah/skills into a new temporary folder, and read skills/personal-account-security/SKILL.md there. If you need my permission for this, ask me.
+2. If you can't, open https://raw.githubusercontent.com/erezrokah/skills/main/skills/personal-account-security/SKILL.md on the web. The files it links to are at the same address, under references/. If you only get a shortened version, go on, and open the file for each step again when we reach it.
+3. If neither works, tell me and stop. Don't make up your own version.
+
+Read the start file before you answer, and follow it in this conversation. If a part needs something you can't do here, skip that part and guide me with questions instead.
+
+How I'd like to work:
+- I'm not technical. Use simple words, reply in the language I write in, and give me one step at a time.
+- Check everything first, without changing anything. Then show me one list with the most important problems at the top, and we fix them together.
+- Never ask me for a password, a code or a recovery key. If I paste one by mistake, tell me to change it.
+- Ask me before you look at my email, my browser or my files. I press the buttons that change something.
+- Warn me before any step that could lock me out of an account.
+
+Start now: get the guide, then ask me your first questions.
+```
+
 ### post-quantum-readiness
 
 Audit how ready a local machine (macOS, Linux, Windows), cloud accounts (AWS, GCP, Azure, Cloudflare) and a codebase are for post-quantum cryptography. Checks hybrid ML-KEM key exchange in TLS, SSH and VPNs first (harvest-now-decrypt-later), then long-lived signatures and certificates. Asks where to focus, runs one track at a time, and ends with a scorecard mapped to NIST and vendor timelines.
