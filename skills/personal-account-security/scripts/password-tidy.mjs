@@ -93,7 +93,17 @@ const MONEY = `
     ocbc.com uob.com.sg maybank2u.com.my rakuten-card.co.jp smbc.co.jp mufg.jp itau.com.br bradesco.com.br
     bb.com.br caixa.gov.br nubank.com.br inter.co mercadopago.com mercadopago.com.br mercadopago.com.ar
     bancolombia.com bbva.mx banorte.com absa.co.za fnb.co.za standardbank.co.za nedbank.co.za capitecbank.co.za
+    equateplus.com computershare.com computershare.co.uk shareworks.com solium.com netbenefits.com stockplanconnect.com globalshares.com
+    carta.com ledgy.com
 `.trim().split(/\s+/)
+
+// Names that are the same in many countries (etoro.es, hsbc.fr), and rare enough not to be anything else.
+const MONEY_BRANDS = new Set(`paypal revolut klarna payoneer skrill coinbase binance kraken bitstamp etoro interactivebrokers ibkr degiro saxobank
+    plus500 trading212 traderepublic swissquote americanexpress mastercard citibank hsbc barclays santander bnpparibas unicredit
+    raiffeisen computershare equateplus mercadopago`.trim().split(/\s+/))
+
+const SHARED = ['github.io', 'gitlab.io', 'web.app', 'firebaseapp.com', 'vercel.app', 'netlify.app', 'herokuapp.com', 'pages.dev', 'workers.dev', 'azurewebsites.net', 'cloudfront.net', 'amazonaws.com', 'myshopify.com', 'wordpress.com', 'blogspot.com', 'wixsite.com', 'atlassian.net', 'sharepoint.com', 'zendesk.com', 'freshdesk.com', 'okta.com', 'auth0.com', 'onelogin.com', 'my.salesforce.com']
+const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'gob', 'gouv', 'govt', 'gv', 'go', 'ac', 'edu', 'sch', 'k12', 'muni', 'or', 'ne', 'mil', 'nhs', 'ltd', 'plc', 'me'])
 
 // Most important first. Only well-known names: everything else is "not sure".
 const GROUPS = {
@@ -115,6 +125,7 @@ export function groupOf(host, marks = {}) {
   for (const [name, sites] of Object.entries(GROUPS)) {
     if (sites.some((site) => host === site || host.endsWith(`.${site}`))) return name
   }
+  if (host.includes('.') && !isIP(host) && MONEY_BRANDS.has(brandOfHost(host))) return 'Money'
   if (/(^|[.-])(web)?mail[.-]/.test(host)) return 'Email'
   if (/bank|banco|banque|banca|sparkasse|creditunion|brokerage/.test(host)) return 'Money'
   if (/(^|\.)amazon\./.test(host)) return 'Shopping and travel'
@@ -125,10 +136,15 @@ const rank = (host, marks) => [...Object.keys(GROUPS), NOT_SURE].indexOf(groupOf
 // "app.shop.example", "shop.co.uk" and the Android app "com.shop.android" all give "shop".
 // Only for showing similar logins together: it is a guess, so nothing is merged by it.
 export function brandOf(entry) {
-  const labels = entry.host.split('.')
-  if (isIP(entry.host) || labels.length < 2) return entry.host
-  if (!entry.isWeb) return labels[1]
-  const country = labels.length > 2 && labels.at(-1).length === 2 && /^(co|com|org|net|gov|ac|edu|or|ne)$/.test(labels.at(-2))
+  if (isIP(entry.host) || !entry.host.includes('.')) return entry.host
+  return entry.isWeb ? brandOfHost(entry.host) : entry.host.split('.')[1]
+}
+function brandOfHost(host) {
+  // On these, the part before the shared name belongs to different owners.
+  const shared = SHARED.find((s) => host.endsWith(`.${s}`))
+  if (shared) return host.slice(0, -shared.length - 1).split('.').at(-1)
+  const labels = host.split('.')
+  const country = labels.length > 2 && labels.at(-1).length === 2 && SECOND_LEVEL.has(labels.at(-2))
   return labels.at(country ? -3 : -2)
 }
 
@@ -734,7 +750,7 @@ export function pageHtml(ws, { all, message = '', nonce = '' } = {}) {
   const card = (g) => {
     const conflict = g.candidates.length > 1
     const decide = (label, said, password, options) => form(label, { action: 'decide', number: g.number, answer: said, ...(password && { password }) }, options)
-    const others = related.get(brandOf(g.entries[0])).filter((o) => o !== g).slice(0, 4)
+    const others = related.get(brandOf(g.entries[0])).filter((o) => o.host !== g.host).slice(0, 4)
     return `<section><h2>${escape(g.entries[0].host || '(no site)')}</h2><p>${escape(g.entries[0].username || '(no username)')} <span class="soft">- ${escape(groupOf(g.host, state.marks))}</span></p>
 ${state.dead.includes(g.host) ? "<p>This site's address no longer exists.</p>" : ''}${others.length ? `<p class="soft">Similar, maybe the same account: ${others.map((o) => escape(o.entries[0].label)).join('; ')}</p>` : ''}
 ${conflict ? `<p>Different passwords are saved. Open the site, copy one, and try it. Stop after a failed try or two, so you don't get locked out.</p>` : ''}
@@ -910,7 +926,7 @@ The export files are NOT encrypted. Any program on this computer could read them
       ['Exact duplicates, settled without asking', groups.reduce((n, g) => n + g.entries.length - g.candidates.length, 0)],
       ['Without a password (left alone)', blank],
       ['Different passwords for one login', groups.filter((g) => g.candidates.length > 1).length],
-      ['Logins that look like the same service', [...families(groups).values()].filter((f) => f.length > 1).reduce((n, f) => n + f.length, 0)],
+      ['Similar site names, maybe one account', [...families(groups).values()].filter((f) => new Set(f.map((g) => g.host)).size > 1).reduce((n, f) => n + f.length, 0)],
       ['Domain no longer exists', state.checkedDomains ? groups.filter((g) => state.dead.includes(g.host)).length : 'not checked (use --check-domains)'],
       [`To import into ${target.name}`, plan.import.length],
       ['To add by hand', plan.hand.length],

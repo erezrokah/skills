@@ -210,9 +210,9 @@ test('control codes and odd urls', () => {
 
 test('groups', () => {
   assert.equal(groupOf('login.yahoo.com'), 'Email')
-  for (const host of ['mybank.example', 'online.leumi.co.il', 'cgd.pt', 'www2.dkb.de', 'banco-x.example']) assert.equal(groupOf(host), 'Money')
+  for (const host of ['mybank.example', 'online.leumi.co.il', 'cgd.pt', 'www2.dkb.de', 'banco-x.example', 'www.etoro.es', 'hsbc.fr', 'www.equateplus.com']) assert.equal(groupOf(host), 'Money')
   assert.equal(groupOf('amazon.co.uk'), 'Shopping and travel')
-  assert.equal(groupOf('notpaypal.com'), 'Not sure')
+  for (const host of ['notpaypal.com', 'paypal', 'max.example']) assert.equal(groupOf(host), 'Not sure')
 })
 
 test('site names: only on request, and never one that could show who the user is', async () => {
@@ -233,6 +233,13 @@ test('brands', () => {
   const brand = (url) => brandOf(makeEntry({ url }))
   assert.deepEqual(['https://x.shop.com.au/', 'https://shop.de', 'android://h@com.shop.app/', 'https://10.0.0.1/'].map(brand), ['shop', 'shop', 'shop', '10.0.0.1'])
   assert.equal(brandOf(makeEntry({ title: 'Shop' })), 'shop')
+  assert.deepEqual(['https://tax.gov.il/', 'https://health.gov.il/', 'https://impots.gouv.fr/', 'https://a.github.io/', 'https://team.atlassian.net/', 'https://sub.shop.myshopify.com/'].map(brand), ['tax', 'health', 'impots', 'a', 'team', 'shop'])
+})
+
+test('several accounts on one site are not called similar sites', async () => {
+  write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
+  write('google.csv', 'name,url,username,password,note\nt,https://one.example/,ann,SECRET-1,\nt,https://one.example/,ben,SECRET-2,\n')
+  assert.match(await run('scan', { names: false }), /maybe one account: +0\n/)
 })
 
 test('verify accepts a login added by hand only under a matching name', async () => {
@@ -381,7 +388,7 @@ test('similar logins come together, and marked sites come first', async () => {
   const urls = ['https://aaa.example/', 'https://app.zed.io/', 'https://login.zed.com/', 'https://zed.co.uk/', 'https://mmm.example/']
   write('apple.csv', 'Title,URL,Username,Password,Notes,OTPAuth\n')
   write('google.csv', `name,url,username,password,note\n${urls.map((u, i) => `t,${u},bob,SECRET-${i},`).join('\n')}\n`)
-  assert.match(await run('scan', { names: false }), /same service: +3\n/)
+  assert.match(await run('scan', { names: false }), /Similar site names, maybe one account: +3\n/)
   assert.match(await run('mark', { as: 'money', sites: ['www.ZED.co.uk', 'nope.example'] }), /^Marked 1 sites as money\. 1 names did not match/)
   await assert.rejects(run('mark', { as: 'constructor', sites: ['zed.co.uk'] }), /Kinds/)
   const { logins } = await json('next', { all: true })
