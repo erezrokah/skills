@@ -47,7 +47,17 @@ Official command line tools, checked in the vendors' documentation in December 2
 
 [`scripts/password-tidy.mjs`](../scripts/password-tidy.mjs) is one Node file with no packages to install. It compares exports on the user's computer, and never prints a password, sends one anywhere or signs in. It writes an import file and a checklist: it cannot change a password manager by itself.
 
-**Node:** run `node --version`. It needs version 22 or later. If it is missing, ask before installing it, and use only the official download at `https://nodejs.org` or a package manager the user already has. If they do not want it, do the cleanup by hand in the manager's own list.
+**Node:** run `node --version`. The tool needs version 22 or later. If that is not there, say what is missing and ask one selectable question before installing or changing anything: install it, or clean up by hand.
+
+- **Look for a copy that is already there first.** "Command not found" or an old version can also mean that the terminal does not load the user's version manager, or that another version is the default. If a suitable version is installed, use it by its full path and install nothing.
+- **Missing:** use only the official download at `https://nodejs.org` (the LTS version) or a package manager the user already has.
+- **Too old:** do not replace, remove or upgrade the version they have, and do not change their default: other projects can depend on it. Add a newer one next to it, and use it only for this tool:
+  - They have a version manager (nvm, fnm, mise, Volta): install the current LTS version with it, and run the tool with that version only, for example `nvm exec 24 node <path> scan`.
+  - They have Homebrew: a versioned formula such as `node@24` is not linked over the existing one. Run it by its full path, `"$(brew --prefix node@24)/bin/node"`.
+  - Neither: the official archive (not the installer, which can replace the existing version), unpacked in a folder of its own and run by its full path.
+- **They say no:** do the cleanup by hand in the manager's own list. The rest of this skill does not need Node.
+
+Check the version again with the exact command that will run the tool. Where this guide says `node`, use that command, also in the ones the user runs in their own terminal. After the cleanup, offer to remove what was installed only for it.
 
 ## The guided flow
 
