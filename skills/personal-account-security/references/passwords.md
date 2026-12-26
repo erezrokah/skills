@@ -12,6 +12,8 @@ Needs a password manager with the passwords in it (Track 2). The manager finds t
 
 Ask the user for three numbers (compromised, reused, weak), then for the names of the flagged sites that are in Tier 1 or Tier 2. Site names only.
 
+If the same logins are saved in two managers, or the list is full of duplicates, offer [password-cleanup.md](password-cleanup.md) first. Tier 1 and Tier 2 accounts with a compromised password do not wait for it.
+
 If the passwords are not in a manager yet, ask instead: "Which accounts share a password with at least one other account?" and work from that list.
 
 ## 3.2: Rate

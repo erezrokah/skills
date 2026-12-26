@@ -109,7 +109,7 @@ The checks, severities and fixes for each track are in its reference file. Load 
 | # | Track | Reference |
 | --- | --- | --- |
 | 1 | Recovery and lockout safety | [references/recovery.md](references/recovery.md) |
-| 2 | Password manager | [references/password-manager.md](references/password-manager.md) |
+| 2 | Password manager | [references/password-manager.md](references/password-manager.md), and [references/password-cleanup.md](references/password-cleanup.md) for duplicates across two managers |
 | 3 | Reused and breached passwords | [references/passwords.md](references/passwords.md) |
 | 4 | Passkeys and 2FA | [references/passkeys-2fa.md](references/passkeys-2fa.md) |
 | 5 | Connected apps and third-party access | [references/third-party-access.md](references/third-party-access.md) |
