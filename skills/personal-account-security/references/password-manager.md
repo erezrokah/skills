@@ -46,6 +46,8 @@ Ask how many passwords there are, roughly, and where. Never ask to see them.
 
 **From memory, paper, or a short note:** there is nothing to import. Turn on the manager, and let it offer to save each password as the user signs in to each site over the next weeks. Start with Tier 1 and Tier 2 accounts today. When Track 3 replaces a password, the old written copy is obsolete and can be destroyed. A notes file or spreadsheet of passwords is deleted when its last entry has been moved.
 
+**From an old manager whose master password is forgotten:** try the manager's own recovery first, because deleting the account also deletes every login in it. For LastPass, only if recovery fails and the user does not need what is in there: `lastpass.com/delete_account.php` starts the deletion, which LastPass calls permanent and irreversible. The page does not say if it works without the master password, so say that you are not sure, and let the user follow what it shows. Replace the passwords of Tier 1 and Tier 2 accounts that were saved there and are still in use.
+
 ## 2.4: Confirm it works everywhere
 
 | Check | Finding |

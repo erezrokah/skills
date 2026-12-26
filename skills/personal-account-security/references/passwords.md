@@ -41,9 +41,9 @@ Do not apply the one-level reduction for Tier 3 from the main skill a second tim
 For each account:
 
 1. Confirm Track 1 is done for it, so a mistake does not lock the user out.
-2. Go to the site directly (typed address, bookmark, or the manager's "change password" link), not through a link in an email.
+2. Open the site's own address, not a link in an email. If the user has to sign in, or is not sure which password works, use a new private window ([browser.md](browser.md), "Testing a login").
 3. Use the manager's suggested strong password. The user does not need to read it or remember it.
-4. Confirm the manager saved the new password over the old one, and that no duplicate old entry remains.
+4. **Check that the manager has the new password**, before the user closes the page. With a browser extension, the offer to update is easy to miss. The user opens the entry in the manager and looks at when it was last changed: it should say today. If not, they update the entry now. No duplicate old entry should remain. Then they sign in once with the saved password in a new private window.
 5. If the site offers "sign out of all other devices" during the change, accept it.
 6. If the site offers a passkey, note it for Track 4 instead of stopping now.
 
@@ -55,6 +55,8 @@ For each account:
 - The user must know the new password by heart or have it in the manager on a second device before they confirm.
 
 The two passwords the user does need to remember: the device passcode, and the password of the account that holds the manager. For that one, recommend a long passphrase of several unrelated words that is used nowhere else. The user makes it up: do not suggest one.
+
+**A saved login for a bare IP address** (such as `203.0.113.7` instead of a site name) is usually a router, a home device or a rented server. An address that starts with `192.168.` or `10.` is on a local network. For any other address, do not open it or sign in before the user confirms that the server is still theirs, for example in the control panel of the hosting company. Cloud providers give a released address to another customer, who could then collect the password. If the server is gone, only the reuse of its password matters.
 
 ## 3.4: Pace
 

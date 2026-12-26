@@ -42,7 +42,7 @@ Before starting on an account, Track 1 must be done for it.
 
 1. On the account's security page, choose to create a passkey.
 2. Save it in the password manager from Track 2 (Apple Passwords or Google Password Manager), so it syncs to the user's other devices. A passkey saved only to one computer's local store stays on that computer.
-3. Sign out and sign back in with the passkey, or test in a private window, before changing anything else.
+3. Test it: sign in with the passkey in a new private window ([browser.md](browser.md), "Testing a login"), before changing anything else. Stay signed in in the normal window until that works.
 
 On a computer where the manager cannot fill passkeys (for example a Windows computer for an Apple Passwords user), the browser offers to use a passkey from a phone: it shows a QR code, and the user scans it with the phone that holds the passkey. Test this once on that computer.
 

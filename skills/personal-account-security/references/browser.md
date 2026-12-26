@@ -22,6 +22,31 @@ Use the first option that works, and keep it for the session.
 
 Never suggest an extension or browser on a work or school computer. Use option 4 or 5 there.
 
+**Ask which browser they use every day, and how passwords get filled in there** (the browser itself, an extension such as iCloud Passwords, or copy and paste). The default browser is not always the one they use. Combine this with the choice above, and use that browser for every page.
+
+## Testing a login: always a private window
+
+Use a new private window whenever the user tries a password, a new passkey or 2FA, or has to sign in with a certain account. In a normal window they may already be signed in, which hides a wrong password, or they have to sign out each time.
+
+Do not use one for settings pages where the user should already be signed in, such as the audit pages: it only adds a sign-in.
+
+| Browser on a Mac | Command, only when the shell runs on the user's own computer |
+| --- | --- |
+| Chrome, Brave, Vivaldi | `open -na "<browser>" --args --incognito --new-window "<url>"` |
+| Edge | `open -na "Microsoft Edge" --args --inprivate --new-window "<url>"` |
+| Firefox | `open -na "Firefox" --args -private-window "<url>"` |
+| Safari, or no shell | The user opens it: Shift+Cmd+N in Safari, then you give the address |
+
+On Windows and Linux, the user opens it: Ctrl+Shift+N in Chrome, Edge and Brave, Ctrl+Shift+P in Firefox.
+
+Tell the user before the first one:
+
+- **Filling in passwords may not work there.** Extensions are usually off in private windows. The user can allow the password extension in the browser's extension settings, or copy the password from the manager. The Claude extension is usually off there too: ask the user what the page shows.
+- **All open private windows share one sign-in.** Before the next password or account, they sign out or close all private windows. Ask first if they have others open that they still need.
+- The provider may send a new sign-in alert. It comes from this test.
+
+If a page opened in a normal window by mistake, say so and open it again in a private one.
+
 ## Permission
 
 - Options 1 and 3 let Claude read the page. Ask once, before the audit, as a multi-select question that names the providers ("Which of these may I open and read: Google Account security pages, Gmail settings, GitHub settings?"). A yes covers those settings pages only, not messages, files or other sites.
