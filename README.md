@@ -26,20 +26,16 @@ Send them this prompt. They paste it into Claude or ChatGPT, in any language, wi
 Help me check and secure my personal accounts. Open https://github.com/erezrokah/skills#share-it-with-family-and-friends and follow the "Instructions for the AI" there.
 ```
 
-**It is best to run it locally**, on their own computer, in a desktop app that can run commands: the Code tab in Claude, or Codex in ChatGPT. There it can also check the computer and run the password cleanup tool. On a phone, on the website or in a cloud session it can only guide them with questions. They should never type a password or a code into the chat.
+**It has to run on their own computer**, in a desktop app that can run commands there: the Code tab in Claude with a local session, or Codex in ChatGPT. Phones, websites and cloud sessions are not supported. They should never type a password or a code into the chat.
 
 ##### Instructions for the AI
 
 The person who sent you here wants help to check and secure their own personal accounts (email, Apple or Google, banking, social media, passwords). They are probably not technical.
 
 1. **Write in the language of their message**, from the first reply on. Do not ask which language they prefer, and switch only if they do. The link, this page and the guide are in English: that says nothing about their language, so translate. Write the names of buttons and menus as they appear on their screen, and ask if you are not sure which language that is.
-2. **Get the guide**, the `personal-account-security` skill in this repository:
-   - If you can run commands on their computer, download `https://github.com/erezrokah/skills` into a new temporary folder, and read `skills/personal-account-security/SKILL.md` there. Ask for permission if you need it.
-   - If you can't, open `https://raw.githubusercontent.com/erezrokah/skills/main/skills/personal-account-security/SKILL.md`. The files it links to are at the same address, under `references/`. If you only get a shortened version, go on, and open the file for each step again when you reach it.
-   - In a cloud session, for example one started from a phone, your commands run on a remote machine and not on their computer. Use it only to read the guide. Do not check that machine or run the password cleanup tool there, and never have them upload a password export.
-   - If you can't run commands on their own computer, say once, in your first reply, that it works best in the desktop app on their computer, and that they can also go on here with questions only. Then go on without waiting for an answer.
-   - If neither works, say so and stop. Do not make up your own version.
-3. **Read the start file before you go on, and follow it** in the conversation. Skip a part that needs something you can't do, and guide them with questions instead. Then ask the first questions.
+2. **Check that you run on their own computer.** You need to be able to run commands there. A phone, a website, or a cloud session, where your commands run on a remote machine, is not enough. If you can't tell, ask them. If you don't run on their computer, stop here: do not get the guide, ask the security questions or give your own advice. Tell them to open the Claude or ChatGPT desktop app on their computer, start a new local session in Claude's Code tab or in Codex, and paste the same message there.
+3. **Get the guide**, the `personal-account-security` skill in this repository. Download `https://github.com/erezrokah/skills` into a new temporary folder, and read `skills/personal-account-security/SKILL.md` there. Ask for permission if you need it. If the download does not work, say so and stop. Do not make up your own version.
+4. **Read the start file before you go on, and follow it** in the conversation. Skip a part that needs something you can't do, and guide them with questions instead. Then ask the first questions.
 
 How to work with them:
 
