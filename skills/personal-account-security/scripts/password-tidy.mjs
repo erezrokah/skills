@@ -21,7 +21,7 @@ import { parseArgs } from 'node:util'
 
 // Spotlight skips folders whose name ends in .noindex.
 const WORK = path.join(os.homedir(), 'password-tidy.noindex')
-const CLEAR_AFTER = 45
+const CLEAR_AFTER = 90
 const ROUND = 4
 const IDLE = 30 * 60 * 1000
 const AFTER = 'after.csv'
@@ -610,7 +610,7 @@ export function unsureSites(groups, marks) {
 export function describer(groups, state) {
   const own = ownNames(groups)
   const related = families(groups)
-  const hint = (g) => `${safe(g.user).slice(0, 1) || '(none)'}...${g.user.includes('@') ? ' (email address)' : ''}`
+  const hint = (g) => (g.user ? `${safe(g.user).slice(0, 1)}...${g.user.includes('@') ? ' (email address)' : ''}` : 'no username saved')
   return (g) => {
     const site = siteName(g, own)
     const twins = groups.filter((o) => o !== g && o.host === g.host)
@@ -621,7 +621,7 @@ export function describer(groups, state) {
       site,
       ...(twins.length && { username: hint(g) }),
       kind: groupOf(g.host, state.marks),
-      ...(state.dead.includes(g.host) && { siteIsGone: true }),
+      ...(state.dead.includes(g.host) && { siteDoesNotOpen: true }),
       ...(similar.length && { similarSites: similar.slice(0, 4) }),
       passwords: g.candidates.map((c, i) => ({ password: i + 1, savedIn: [...new Set(c.map((e) => publicSource(e.source)))], ...lastUse(c) })),
     }
@@ -657,24 +657,48 @@ const pick = (g, password) => {
 }
 
 const ANSWERS = ['use', 'close', 'unsure', 'reset', 'drop', 'later', 'undo']
+// One answer for one login, or for several: "12,15,18". All of them are checked first.
 export function answer(ws, { number, answer: said, password, yes }) {
   const { state, groups } = ws.current()
-  const g = byNumber(groups, number)
   if (!ANSWERS.includes(said)) throw new Problem(`Answers: ${ANSWERS.join(', ')}.`)
   if (said === 'drop' && !yes) throw new Problem('`drop` is the only answer that loses a login. Ask the user again, then add --yes.')
-  if (said === 'reset' && g.candidates.length < 2) throw new Problem('`reset` is for a login with several passwords, when none works.')
-  let decision
-  if (['use', 'close', 'unsure'].includes(said)) decision = { use: pick(g, password)[0].ref, ...(said !== 'use' && { flag: said }) }
-  else if (['reset', 'drop'].includes(said)) decision = said
-  state.later = (state.later ?? []).filter((key) => key !== g.key)
-  delete state.decisions[g.key]
-  if (decision) state.decisions[g.key] = decision
-  if (said === 'later') state.later.push(g.key)
+  const chosen = [...new Set(String(number).split(','))].map((n) => byNumber(groups, n))
+  if (said === 'reset' && chosen.some((g) => g.candidates.length < 2)) throw new Problem('`reset` is for a login with several passwords, when none works.')
+  const decisions = chosen.map((g) => {
+    if (['use', 'close', 'unsure'].includes(said)) return { use: pick(g, password)[0].ref, ...(said !== 'use' && { flag: said }) }
+    return ['reset', 'drop'].includes(said) ? said : undefined
+  })
+  return decideAll(ws, state, groups, chosen, decisions, said === 'later')
+}
+
+function decideAll(ws, state, groups, chosen, decisions, later) {
+  const keys = new Set(chosen.map((g) => g.key))
+  const numbers = new Set(chosen.map((g) => String(g.number)))
+  state.later = (state.later ?? []).filter((key) => !keys.has(key))
+  if (later) state.later.push(...keys)
+  chosen.forEach((g, i) => {
+    delete state.decisions[g.key]
+    if (decisions[i]) state.decisions[g.key] = decisions[i]
+  })
   // A new decision changes what has to be checked and done.
   state.verified = false
-  state.done = (state.done ?? []).filter((id) => !id.endsWith(`-${g.number}`))
+  state.done = (state.done ?? []).filter((id) => !numbers.has(id.split('-')[1]))
   ws.save(state)
-  return { left: makePlan(groups, state).undecided.length, update: makePlan(groups, state).update.some((e) => g.entries.includes(e)) }
+  const plan = makePlan(groups, state)
+  return { count: chosen.length, left: plan.undecided.length, update: plan.update.some((e) => chosen.some((g) => g.entries.includes(e))) }
+}
+
+// The open conflicts that one place can settle: it has exactly one of the passwords. Sites
+// that do not open are left out, because they need another question.
+const settledBy = (groups, state, source) =>
+  makePlan(groups, state).undecided.filter((g) => !state.dead.includes(g.host) && g.candidates.filter((c) => c.some((e) => e.source === source)).length === 1)
+
+export function trust(ws, source) {
+  const { state, groups } = ws.current()
+  if (!groups.some((g) => g.entries.some((e) => e.source === source))) throw new Problem('No logins come from that place. Use a name from `scan`, such as apple or google.')
+  const chosen = settledBy(groups, state, source)
+  const decisions = chosen.map((g) => ({ use: g.candidates.find((c) => c.some((e) => e.source === source))[0].ref }))
+  return decideAll(ws, state, groups, chosen, decisions)
 }
 
 function markDone(ws, ids) {
@@ -689,7 +713,11 @@ function markDone(ws, ids) {
 function openSite(ws, number, browse) {
   const url = byNumber(ws.current().groups, number).entries.map(siteUrl).find(Boolean)
   if (!url) throw new Problem('No web page is saved for this login.')
-  if (browse(url) === false) throw new Problem("Couldn't open the browser.")
+  const how = browse(url)
+  if (!how) throw new Problem("Couldn't open the browser.")
+  return how === 'private'
+    ? 'Opened the site in a private window, where you are signed out. Close that window before you try another password.'
+    : 'Opened the site in a normal window: no browser with a private window was found. You may have to sign out there first.'
 }
 
 function lostLogins(ws, groups, state) {
@@ -714,6 +742,34 @@ function open(target) {
     win32: ['rundll32', 'url.dll,FileProtocolHandler'],
   }[process.platform] ?? ['xdg-open']
   return spawnSync(command, [...args, target], { stdio: 'ignore' }).status === 0
+}
+
+// Safari and Arc have no way to open a private window from outside, so they are not here.
+const PRIVATE = [
+  ['Google Chrome', '--incognito'], ['Brave Browser', '--incognito'], ['Microsoft Edge', '--inprivate'], ['Firefox', '-private-window'],
+  ['Vivaldi', '--incognito'], ['Opera', '--private'], ['Chromium', '--incognito'],
+]
+const DEFAULT_JS = "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString('https://example.com')).path.js"
+
+// The user's own browser if it can do it, otherwise another installed one.
+export function privateCommand(url, { platform = process.platform, usual = '', installed = [] } = {}) {
+  if (platform === 'win32') return ['cmd', '/c', 'start', '', 'msedge', '--inprivate', url]
+  if (platform !== 'darwin') return null
+  const found = PRIVATE.find(([name]) => usual.endsWith(`/${name}.app`)) ?? PRIVATE.find(([name]) => installed.includes(name))
+  return found ? ['/usr/bin/open', '-na', found[0], '--args', found[1], url] : null
+}
+
+// A private window starts signed out, so a saved password can be tried without signing out first.
+function openPrivate(url) {
+  let options
+  if (process.platform === 'darwin') {
+    const usual = spawnSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', DEFAULT_JS], { encoding: 'utf8' }).stdout?.trim()
+    const folders = ['/Applications', path.join(os.homedir(), 'Applications')]
+    options = { usual, installed: PRIVATE.map(([name]) => name).filter((name) => folders.some((f) => fs.existsSync(path.join(f, `${name}.app`)))) }
+  }
+  const [command, ...args] = privateCommand(url, options) ?? []
+  if (command && spawnSync(command, args, { stdio: 'ignore' }).status === 0) return 'private'
+  return open(url) ? 'normal' : false
 }
 
 function table(lines) {
@@ -752,7 +808,7 @@ export function pageHtml(ws, { all, message = '', nonce = '' } = {}) {
     const decide = (label, said, password, options) => form(label, { action: 'decide', number: g.number, answer: said, ...(password && { password }) }, options)
     const others = related.get(brandOf(g.entries[0])).filter((o) => o.host !== g.host).slice(0, 4)
     return `<section><h2>${escape(g.entries[0].host || '(no site)')}</h2><p>${escape(g.entries[0].username || '(no username)')} <span class="soft">- ${escape(groupOf(g.host, state.marks))}</span></p>
-${state.dead.includes(g.host) ? "<p>This site's address no longer exists.</p>" : ''}${others.length ? `<p class="soft">Similar, maybe the same account: ${others.map((o) => escape(o.entries[0].label)).join('; ')}</p>` : ''}
+${state.dead.includes(g.host) ? "<p>This site does not open: its address was not found.</p>" : ''}${others.length ? `<p class="soft">Similar, maybe the same account: ${others.map((o) => escape(o.entries[0].label)).join('; ')}</p>` : ''}
 ${conflict ? `<p>Different passwords are saved. Open the site, copy one, and try it. Stop after a failed try or two, so you don't get locked out.</p>` : ''}
 <div class="row">${g.entries.some(siteUrl) ? form('Open the site', { action: 'open', number: g.number }) : ''}</div>
 ${g.candidates.map((c, i) => `<div class="row"><span>Password ${i + 1}, saved in ${escape([...new Set(c.map((e) => e.source))].join(', '))}${lastUse(c).lastUsed ? `, last used ${lastUse(c).lastUsed}` : ''}</span>
@@ -767,6 +823,10 @@ ${g.candidates.map((c, i) => `<div class="row"><span>Keep password ${i + 1}:</sp
   const lost = ws.has(AFTER) && !state.verified ? lostLogins(ws, groups, state) : []
   const body = [
     message && `<section class="note" role="status">${escape(message)}</section>`,
+    ...(now.length ? [...new Set(groups.flatMap((g) => g.entries.map((e) => e.source)))] : []).map((source) => {
+      const count = settledBy(groups, state, source).length
+      return count > 1 && `<section><p>Is ${escape(source)} the place you always kept up to date? Then use its password for all ${count} logins where the saved passwords differ.</p>${form(`Always use ${source}`, { action: 'trust', source })}</section>`
+    }),
     now.length
       ? `<p>${now.length} logins to look at, the most important first. Every answer is saved. If you don't recognize a login, say so: it is kept.</p>${now.slice(0, 5).map(card).join('')}`
       : `<section class="note"><h2>${all ? 'Every login has an answer.' : 'All needed decisions are made.'}</h2><p>If there are steps below, do them now. Then go back to Claude and say "done".</p>${all ? '' : '<p><a href="?all=1">Look at every login (optional)</a></p>'}</section>`,
@@ -776,14 +836,14 @@ ${s.g.entries.some(siteUrl) ? form('Open the site', { action: 'open', number: s.
     steps.length > ready.length && `<p class="soft">${steps.length - ready.length} more steps come after Claude has checked that every password arrived. Delete nothing yet.</p>`,
     form('Close this page', { action: 'stop' }),
   ]
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Password cleanup</title><style nonce="${nonce}">${STYLE}</style>
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Password cleanup - keep this tab</title><style nonce="${nonce}">${STYLE}</style>
 <h1>Password cleanup</h1><p class="soft">This page runs only on this computer. Its contents are not sent to Claude.</p>${body.filter(Boolean).join('\n')}</html>`
 }
 const chosenOrFirst = (g, state) => (state.decisions[g.key]?.use ? chosenCandidate(g, state.decisions[g.key]) : g.candidates[0])
 
 // A page for this computer only. The address that opens it works once and leads to a second
 // secret address, because other programs can see the first one while the browser starts.
-export async function servePage(ws, { browse, idle = IDLE, copy = copySecret }) {
+export async function servePage(ws, { browse, browseSite = openPrivate, idle = IDLE, copy = copySecret }) {
   const once = randomBytes(24).toString('hex')
   const base = `/${randomBytes(24).toString('hex')}/`
   let used = false
@@ -824,7 +884,8 @@ export async function servePage(ws, { browse, idle = IDLE, copy = copySecret }) 
             return send(200, 'Finished. You can close this page and go back to Claude.')
           }
           if (f.action === 'decide') message = answer(ws, { ...f, password: f.password || undefined }).update ? 'Saved. A step for this login comes at the end.' : 'Saved.'
-          else if (f.action === 'open') openSite(ws, f.number, browse)
+          else if (f.action === 'open') message = openSite(ws, f.number, browseSite)
+          else if (f.action === 'trust') message = `Saved for ${trust(ws, f.source).count} logins.`
           else if (f.action === 'copy') {
             copy(pick(byNumber(ws.current().groups, f.number), f.password)[0].password)
             message = `Copied. It is cleared from the clipboard after ${CLEAR_AFTER} seconds.`
@@ -927,7 +988,7 @@ The export files are NOT encrypted. Any program on this computer could read them
       ['Without a password (left alone)', blank],
       ['Different passwords for one login', groups.filter((g) => g.candidates.length > 1).length],
       ['Similar site names, maybe one account', [...families(groups).values()].filter((f) => new Set(f.map((g) => g.host)).size > 1).reduce((n, f) => n + f.length, 0)],
-      ['Domain no longer exists', state.checkedDomains ? groups.filter((g) => state.dead.includes(g.host)).length : 'not checked (use --check-domains)'],
+      ['Site does not open', state.checkedDomains ? groups.filter((g) => state.dead.includes(g.host)).length : 'not checked (use --check-domains)'],
       [`To import into ${target.name}`, plan.import.length],
       ['To add by hand', plan.hand.length],
       [`Extra copies in ${target.name} to delete`, plan.delete.length],
@@ -976,27 +1037,49 @@ columns --header yes|no --site A --username B --password C [--notes D]`)
     console.log('Saved. Next: `scan`.')
   },
 
-  next(ws, { showSites, all, later }) {
+  next(ws, { showSites, all, later, onlyIn, limit = String(ROUND) }) {
     needsYes(showSites)
     const { state, groups } = ws.current()
     const describe = describer(groups, state)
     const skipped = new Set(state.later)
-    const list = toReview(groups, state, all)
+    if (!/^[1-9]\d?$/.test(limit)) throw new Problem('Use --limit with a number from 1 to 99.')
+    if (onlyIn && !groups.some((g) => g.entries.some((e) => e.source === onlyIn))) throw new Problem('No logins come from that place. Use a name from `scan`, such as apple or google.')
+    const list = toReview(groups, state, all || onlyIn).filter((g) => !onlyIn || g.entries.every((e) => e.source === onlyIn))
     const items = list.filter((g) => later || !skipped.has(g.key)).map(describe)
     console.log(JSON.stringify({
-      logins: items.filter(Boolean).slice(0, ROUND),
+      logins: items.filter(Boolean).slice(0, Number(limit)),
       left: { toAsk: items.filter(Boolean).length, onlyOnThePage: items.filter((i) => !i).length, later: list.filter((g) => skipped.has(g.key)).length },
     }, null, 1))
   },
 
   decide(ws, { args: [number, said, password], yes }) {
-    const { left, update } = answer(ws, { number, answer: said, password, yes })
-    console.log(`Saved. ${left} still must be decided.${update ? ' The user also has to change the saved password: it is in `steps`.' : ''}`)
+    const { count, left, update } = answer(ws, { number, answer: said, password, yes })
+    console.log(`Saved${count > 1 ? ` for ${count} logins` : ''}. ${left} still must be decided.${update ? ' The user also has to change the saved password: it is in `steps`.' : ''}`)
   },
 
-  open(ws, { args: [number], browse = open }) {
-    openSite(ws, number, browse)
-    console.log("Opened the site in the user's browser.")
+  open(ws, { args: [number], browseSite = openPrivate }) {
+    console.log(openSite(ws, number, browseSite))
+  },
+
+  trust(ws, { args: [source] }) {
+    const { count, left } = trust(ws, source)
+    console.log(`Saved for ${count} logins. ${left} still must be decided.`)
+  },
+
+  // For "do I have another login for this?": other sites with the same username or a similar name.
+  related(ws, { args: [number], showSites }) {
+    needsYes(showSites)
+    const { state, groups } = ws.current()
+    const g = byNumber(groups, number)
+    const own = ownNames(groups)
+    const kind = groupOf(g.host, state.marks)
+    const brand = brandOf(g.entries[0])
+    const found = groups
+      .filter((o) => o !== g && ((g.user && o.user === g.user) || brandOf(o.entries[0]) === brand))
+      .map((o) => ({ number: o.number, site: siteName(o, own), kind: groupOf(o.host, state.marks), similarName: brandOf(o.entries[0]) === brand, sameUsername: Boolean(g.user) && o.user === g.user }))
+      .sort((a, b) => b.similarName - a.similarName || (b.kind === kind) - (a.kind === kind))
+    const shown = found.filter((o) => o.site)
+    console.log(JSON.stringify({ related: shown.slice(0, 25), left: { more: Math.max(0, shown.length - 25), notShown: found.length - shown.length } }, null, 1))
   },
 
   copy(ws, { args: [number, password], copy = copySecret }) {
@@ -1108,11 +1191,14 @@ const USAGE = `Usage: node password-tidy.mjs <command>
   mark --as <kind> <site>...
                             say what sites are, so that banks come first. Kinds: money, email, ...
 
-  next --show-sites * [--all] [--later]
+  trust <source>            use the password from this place wherever the saved ones differ
+  next --show-sites * [--all] [--later] [--only-in <source>] [--limit 25]
                             the next logins to decide, with their numbers
-  decide <number> <answer> [password] [--yes]
+  related <number> --show-sites *
+                            other sites with the same username or a similar name
+  decide <number>[,<number>...] <answer> [password] [--yes]
                             answers: use, close, unsure, reset, drop (needs --yes), later, undo
-  open <number>             open the site of a login in the browser
+  open <number>             open the site of a login in a private window
   copy <number> [password]  copy a password to the clipboard for ${CLEAR_AFTER} seconds (Mac)
   page                      do all of this on a private page in the browser instead
 
@@ -1133,7 +1219,9 @@ const FLAGS = {
   columns: [{ header: text, site: text, username: text, password: text, notes: text }],
   scan: [{ 'check-domains': flag, 'show-sites': flag }],
   mark: [{ as: text }, 1, Infinity],
-  next: [{ 'show-sites': flag, all: flag, later: flag }],
+  trust: [{}, 1, 1],
+  next: [{ 'show-sites': flag, all: flag, later: flag, 'only-in': text, limit: text }],
+  related: [{ 'show-sites': flag }, 1, 1],
   decide: [{ yes: flag }, 2, 3],
   open: [{}, 1, 1],
   copy: [{}, 1, 2],
@@ -1148,7 +1236,7 @@ function readArgs(name, args) {
   try {
     const { values, positionals } = parseArgs({ args, options, allowPositionals: most > 0 })
     if (positionals.length < least || positionals.length > most) return null
-    return { ...values, checkDomains: values['check-domains'], showSites: values['show-sites'], args: positionals, file: positionals[0], sites: positionals }
+    return { ...values, checkDomains: values['check-domains'], showSites: values['show-sites'], onlyIn: values['only-in'], args: positionals, file: positionals[0], sites: positionals }
   } catch {
     return null
   }

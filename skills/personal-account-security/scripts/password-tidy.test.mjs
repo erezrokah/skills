@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { Problem, Workspace, brandOf, canCopy, commands, copySecret, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, servePage, siteUrl, unsureSites } from './password-tidy.mjs'
+import { Problem, Workspace, brandOf, canCopy, commands, copySecret, deadHosts, formatCsv, groupOf, makeEntry, makePlan, parseCsv, privateCommand, servePage, siteUrl, unsureSites } from './password-tidy.mjs'
 
 const APPLE = `Title,URL,Username,Password,Notes,OTPAuth
 Same,https://same.example/,a@x.test,SECRET-same,,
@@ -303,7 +303,7 @@ test('review in the conversation: numbers, answers and steps', async () => {
   const first = await json('next')
   assert.deepEqual(first.logins.map((l) => l.site), ['conflict.example', 'dead.example'])
   assert.deepEqual(first.logins[0].passwords, [{ password: 1, savedIn: ['apple'] }, { password: 2, savedIn: ['google'] }])
-  assert.equal(first.logins[1].siteIsGone, true)
+  assert.equal(first.logins[1].siteDoesNotOpen, true)
   assert.deepEqual(first.left, { toAsk: 2, onlyOnThePage: 0, later: 0 })
   const [conflict, dead] = first.logins.map((l) => String(l.number))
 
@@ -368,10 +368,12 @@ test('open and copy', async () => {
   await run('scan')
   const n = numberOf('conflict.example')
   const calls = []
-  await run('open', { args: [n], browse: (u) => calls.push(u) })
+  await run('open', { args: [n], browseSite: (u) => (calls.push(u), 'private') })
   await run('copy', { args: [n, '2'], copy: (p) => calls.push(p) })
   assert.deepEqual(calls, ['https://conflict.example/', 'SECRET-new'])
-  await assert.rejects(run('open', { args: [numberOf('com.shop.app')], browse: () => {} }), /No web page/)
+  await assert.rejects(run('open', { args: [numberOf('com.shop.app')], browseSite: () => 'private' }), /No web page/)
+  assert.match(await run('open', { args: [n], browseSite: () => 'normal' }), /normal window/)
+  await assert.rejects(run('open', { args: [n], browseSite: () => false }), /Couldn't open/)
 })
 
 test('a copied password is cleared after the program ends', { skip: !canCopy }, async () => {
@@ -420,11 +422,12 @@ test('private page', async () => {
   write('apple.csv', `${APPLE}t,https://<b>evil.example/,"<img src=x onerror=alert(1)>",SECRET-x,,\n`)
   await run('scan')
   const copied = []
+  const sites = []
   let entry
   const log = console.log
   const lines = []
   console.log = (l) => lines.push(l)
-  const done = servePage(ws, { browse: (u) => { entry = u }, copy: (p) => copied.push(p) })
+  const done = servePage(ws, { browse: (u) => (entry = u), browseSite: (u) => (sites.push(u), 'private'), copy: (p) => copied.push(p) })
   while (!entry) await new Promise((r) => setTimeout(r, 5))
   console.log = log
   const { origin, pathname } = new URL(entry)
@@ -456,6 +459,8 @@ test('private page', async () => {
   assert.deepEqual(ws.state().decisions, {})
   await post({ action: 'copy', number, password: 2 })
   assert.deepEqual(copied, ['SECRET-new'])
+  assert.match((await post({ action: 'open', number })).text, /private window/)
+  assert.deepEqual(sites, ['https://conflict.example/'])
   assert.match((await post({ action: 'decide', number, answer: 'drop' })).text, /--yes|Ask the user/)
   assert.match((await post(use)).text, /Steps for you[^]+conflict\.example/)
   assert.deepEqual(ws.state().decisions[JSON.stringify(['conflict.example', 'bob'])], { use: 'google:4' })
@@ -463,4 +468,45 @@ test('private page', async () => {
   assert.deepEqual(ws.state().done, [`update-${number}`])
   assert.match((await post({ action: 'stop' })).text, /Finished/)
   await done
+})
+
+test('private windows: the usual browser, another one, or none', () => {
+  const url = 'https://x.example/'
+  const command = (options) => privateCommand(url, { platform: 'darwin', ...options })
+  assert.deepEqual(command({ usual: '/Applications/Brave Browser.app', installed: ['Google Chrome', 'Brave Browser'] }), ['/usr/bin/open', '-na', 'Brave Browser', '--args', '--incognito', url])
+  assert.deepEqual(command({ usual: '/Applications/Safari.app', installed: ['Firefox'] }), ['/usr/bin/open', '-na', 'Firefox', '--args', '-private-window', url])
+  assert.equal(command({ usual: '/Applications/Safari.app' }), null)
+  assert.equal(privateCommand(url, { platform: 'linux' }), null)
+})
+
+test('trust one place, and answer several logins at once', async () => {
+  const rows = (list) => list.map(([site, user, password]) => `t,https://${site}/,${user},SECRET-${password},`).join('\n')
+  write('apple.csv', `Title,URL,Username,Password,Notes,OTPAuth\n${rows([['a.example', 'bob', 1], ['b.example', 'bob', 1], ['gone.example', 'bob', 1], ['mybank.example', 'bob', 1]]).replaceAll(/$/gm, ',')}\n`)
+  write('google.csv', `name,url,username,password,note\n${rows([['a.example', 'bob', 2], ['b.example', 'bob', 2], ['b.example', 'bob', 3], ['gone.example', 'bob', 2], ['old1.example', 'bob', 4], ['old2.example', 'bob', 4], ['oldbank.example', 'bob', 5], ['other.example', 'eve', 6]])}\n`)
+  await run('scan')
+  const state = ws.state()
+  state.dead = ['gone.example']
+  ws.save(state)
+  await assert.rejects(run('trust', { args: ['nope'] }), /No logins come from/)
+  assert.match(await run('trust', { args: ['google'] }), /Saved for 1 logins\. 2 still/, 'two passwords in google for b.example, and gone.example is asked')
+  await decide(numberOf('a.example'), 'undo')
+  assert.match(await run('trust', { args: ['apple'] }), /Saved for 2 logins\. 1 still/)
+  assert.deepEqual(plan().undecided.map((g) => g.host), ['gone.example'])
+
+  const old = await json('next', { onlyIn: 'google', limit: '25' })
+  assert.deepEqual(old.logins.map((l) => l.site), ['oldbank.example', 'old1.example', 'old2.example', 'other.example'])
+  await assert.rejects(json('next', { onlyIn: 'nope' }), /No logins come from/)
+  await assert.rejects(json('next', { limit: '0' }), /--limit/)
+
+  const several = [numberOf('old1.example'), numberOf('old2.example')].join(',')
+  await assert.rejects(decide(several, 'drop'), /--yes/)
+  await assert.rejects(decide(`${several},999`, 'drop', '--yes'), /no login/)
+  assert.equal(Object.values(ws.state().decisions).filter((d) => d === 'drop').length, 0, 'all or nothing')
+  assert.match(await decide(several, 'drop', '--yes'), /Saved for 2 logins/)
+  assert.deepEqual(plan().import.map((e) => e.host).sort(), ['oldbank.example', 'other.example'])
+
+  const { related } = await json('related', { args: [numberOf('oldbank.example')] })
+  assert.equal(related[0].site, 'mybank.example', 'the same kind comes first')
+  assert.ok(!related.some((r) => r.site === 'other.example'))
+  await assert.rejects(run('related', { args: ['1'] }), /Ask the user first/)
 })
